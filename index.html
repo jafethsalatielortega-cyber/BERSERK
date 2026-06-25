@@ -1,0 +1,3326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>BERSERK SOULS • El Eclipse de la Marca</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=Uncial+Antiqua&display=swap');
+:root {
+  --sangre:#c0001a;--brasa:#ff4400;--oro:#d4a017;--hueso:#c8b89a;
+  --alma:#4488ff;--veneno:#44cc44;--sombra:#8800cc;--oscuro:#0a0504;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  background:#000;
+  font-family:'Uncial Antiqua',cursive;
+  overflow:hidden;height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  cursor:crosshair;user-select:none;
+}
+/* Scanlines CRT */
+body::after{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.045) 2px,rgba(0,0,0,.045) 4px);
+  pointer-events:none;z-index:9999;
+}
+#juego{
+  display:block;image-rendering:pixelated;
+  border:2px solid #1a0a00;
+  box-shadow:0 0 0 1px #0a0500,0 0 80px rgba(192,0,26,.4),0 0 160px rgba(192,0,26,.1);
+}
+
+/* ─── HUD ─────────────────────────────────────────────────────────────────── */
+#hud{position:absolute;inset:0;pointer-events:none;z-index:10;}
+
+.hud-barras{position:absolute;top:14px;left:16px;display:flex;flex-direction:column;gap:5px;}
+.barra-fila{display:flex;align-items:center;gap:6px;}
+.barra-etiq{font-size:5px;color:var(--hueso);width:22px;text-align:right;text-shadow:1px 1px #000;font-family:'Uncial Antiqua',cursive;}
+.barra-pista{width:160px;height:9px;background:rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.07);overflow:hidden;position:relative;}
+.barra-relleno{height:100%;position:relative;transition:width .12s ease;}
+.barra-relleno::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.15) 0%,transparent 55%);}
+#fill-hp  {background:linear-gradient(90deg,#6b0000,var(--sangre));}
+#fill-alma{background:linear-gradient(90deg,#003380,var(--alma));}
+#fill-sta {background:linear-gradient(90deg,#1a4000,#5dbb00);}
+#fill-xp  {background:linear-gradient(90deg,#5a3800,var(--oro));}
+#fill-rabia{background:linear-gradient(90deg,#550000,#ff0000);}
+
+.hud-info-lv{
+  position:absolute;top:16px;left:16px;margin-top:66px;
+  font-size:5px;color:var(--oro);text-shadow:0 0 8px rgba(212,160,23,.5);
+}
+.hud-derecha{
+  position:absolute;top:14px;right:16px;
+  font-size:5.5px;color:var(--hueso);text-shadow:0 0 6px var(--sangre),2px 2px #000;
+  text-align:right;line-height:2.2;
+}
+
+/* Combo UI */
+#combo-display{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  display:none;flex-direction:column;align-items:center;gap:4px;
+  pointer-events:none;
+}
+.combo-paso{font-size:6px;color:rgba(200,184,154,.3);transition:all .12s;}
+.combo-paso.activo{color:var(--brasa);text-shadow:0 0 10px var(--brasa);font-size:7px;}
+.combo-paso.hecho{color:var(--oro);}
+
+/* Arma activa */
+#hud-arma{position:absolute;bottom:50px;left:16px;display:flex;align-items:center;gap:8px;}
+.arma-icono{width:42px;height:42px;background:rgba(0,0,0,.8);border:1px solid rgba(200,184,154,.3);display:flex;align-items:center;justify-content:center;font-size:18px;}
+.arma-nombre{font-size:5px;color:var(--hueso);opacity:.7;max-width:90px;}
+
+/* Skills */
+#hud-skills{position:absolute;bottom:50px;left:76px;display:flex;gap:5px;}
+.skill-slot{width:32px;height:32px;background:rgba(0,0,0,.8);border:1px solid rgba(200,184,154,.22);display:flex;align-items:center;justify-content:center;font-size:12px;position:relative;}
+.skill-cd{position:absolute;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;font-size:4.5px;color:#fff;}
+.skill-key{position:absolute;bottom:1px;right:2px;font-size:4px;color:rgba(200,184,154,.45);}
+
+/* Furia banner */
+#hud-furia{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  font-size:8px;color:var(--brasa);
+  text-shadow:0 0 18px var(--brasa),0 0 36px #ff0;
+  animation:pulsoFuria .35s infinite alternate;
+  display:none;letter-spacing:3px;pointer-events:none;
+}
+@keyframes pulsoFuria{
+  from{opacity:.55;transform:translate(-50%,-50%) scale(1);}
+  to  {opacity:1;transform:translate(-50%,-50%) scale(1.05);}
+}
+
+/* Boss bar */
+#wrap-boss{
+  position:absolute;bottom:42px;left:50%;transform:translateX(-50%);
+  width:520px;display:none;flex-direction:column;align-items:center;gap:4px;
+}
+#boss-nom{font-size:7px;color:var(--oro);text-shadow:0 0 14px var(--oro),2px 2px #000;letter-spacing:4px;}
+#boss-pista{width:100%;height:12px;background:rgba(0,0,0,.88);border:1px solid var(--oro);box-shadow:0 0 14px rgba(212,160,23,.25);overflow:hidden;}
+#boss-fill{height:100%;width:100%;background:linear-gradient(90deg,#4a0000,var(--sangre),#ff2200);transition:width .18s ease;}
+#boss-fase{font-size:5px;color:rgba(200,184,154,.5);letter-spacing:2px;}
+
+/* Controles */
+#ctrl-hint{position:absolute;bottom:14px;right:14px;font-size:4.5px;color:rgba(200,184,154,.3);line-height:2.2;text-align:right;pointer-events:none;}
+
+/* Canvas clima */
+#clima-canvas{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:9;}
+
+/* Flashes */
+#flash-dano{position:absolute;inset:0;background:rgba(192,0,26,.28);pointer-events:none;z-index:20;display:none;}
+#flash-locura{position:absolute;inset:0;pointer-events:none;z-index:21;display:none;}
+#flash-parry{position:absolute;inset:0;background:rgba(255,255,255,.18);pointer-events:none;z-index:22;display:none;}
+#flash-hitstop{position:absolute;inset:0;background:rgba(255,255,200,.06);pointer-events:none;z-index:23;display:none;}
+
+/* Frase lore */
+#caja-frase{
+  position:absolute;bottom:88px;left:50%;transform:translateX(-50%);
+  background:rgba(4,1,0,.95);border-left:3px solid var(--sangre);
+  padding:10px 20px;font-family:'Crimson Text',serif;font-style:italic;
+  font-size:15px;color:var(--hueso);max-width:700px;min-width:260px;
+  text-align:center;display:none;z-index:40;animation:entradaFrase .28s ease;
+  text-shadow:1px 1px 4px #000;white-space:normal;
+}
+@keyframes entradaFrase{
+  from{opacity:0;transform:translateX(-50%) translateY(10px);}
+  to{opacity:1;transform:translateX(-50%) translateY(0);}
+}
+
+/* NPC diálogo */
+#npc-dialogo{
+  position:absolute;bottom:130px;left:50%;transform:translateX(-50%);
+  width:560px;background:rgba(4,2,0,.97);border:1px solid var(--oro);
+  padding:14px 20px;display:none;z-index:45;animation:entradaFrase .25s ease;
+}
+#npc-nombre{font-size:6.5px;color:var(--oro);margin-bottom:8px;text-shadow:0 0 8px var(--oro);}
+#npc-texto{font-family:'Crimson Text',serif;font-style:italic;font-size:14px;color:var(--hueso);line-height:1.5;}
+#npc-opciones{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+.npc-btn{
+  background:transparent;border:1px solid rgba(200,184,154,.3);color:var(--hueso);
+  padding:6px 14px;font-family:'Uncial Antiqua',cursive;font-size:5.5px;
+  cursor:pointer;transition:all .18s;pointer-events:all;
+}
+.npc-btn:hover{border-color:var(--oro);color:#fff;}
+
+/* Flash nivel */
+#flash-nivel{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  text-align:center;pointer-events:none;z-index:35;display:none;opacity:0;
+}
+#flash-nivel .fn-t{
+  font-family:'Cinzel Decorative',serif;font-size:24px;color:var(--oro);
+  text-shadow:0 0 24px rgba(212,160,23,.9),3px 3px #000;letter-spacing:5px;
+}
+#flash-nivel .fn-s{font-size:5.5px;color:rgba(200,184,154,.6);letter-spacing:7px;margin-top:10px;}
+@keyframes animFlash{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.88);}
+  12%{opacity:1;transform:translate(-50%,-50%) scale(1);}
+  72%{opacity:1;}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.05);}
+}
+
+/* Notificación */
+#notif{
+  position:absolute;top:76px;left:50%;transform:translateX(-50%);
+  background:rgba(4,1,0,.92);border:1px solid var(--oro);padding:8px 20px;
+  font-size:6px;color:var(--oro);display:none;z-index:46;letter-spacing:2px;
+  text-shadow:0 0 8px var(--oro);animation:entradaFrase .22s ease;
+}
+
+/* ─── ÁRBOL HABILIDADES ─────────────────────────────────────────────────── */
+#pantalla-hab{
+  position:absolute;inset:0;z-index:55;background:rgba(2,0,4,.98);
+  display:none;flex-direction:column;align-items:center;
+  padding:24px 16px;gap:12px;overflow-y:auto;
+}
+#pantalla-hab h2{font-family:'Cinzel Decorative',serif;font-size:18px;color:var(--oro);text-shadow:0 0 16px rgba(212,160,23,.6);letter-spacing:4px;}
+.arboles-wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;}
+.arbol-cat{display:flex;flex-direction:column;gap:8px;min-width:190px;}
+.arbol-tit{font-size:6px;color:var(--sangre);letter-spacing:3px;border-bottom:1px solid rgba(192,0,26,.4);padding-bottom:4px;}
+.hab-card{background:rgba(10,5,0,.88);border:1px solid rgba(200,184,154,.18);padding:9px 13px;cursor:pointer;transition:all .18s;position:relative;min-width:186px;}
+.hab-card:hover{border-color:var(--oro);background:rgba(212,160,23,.06);}
+.hab-card.aprendida{border-color:var(--oro);}
+.hab-card.aprendida::after{content:'✓';position:absolute;top:7px;right:9px;color:var(--oro);font-size:7px;}
+.hab-card.bloqueada{opacity:.3;cursor:not-allowed;}
+.hab-card .h-n{font-size:6px;color:var(--hueso);margin-bottom:5px;}
+.hab-card .h-d{font-family:'Crimson Text',serif;font-size:12px;color:rgba(200,184,154,.6);font-style:italic;line-height:1.35;}
+.hab-card .h-c{font-size:5px;color:var(--alma);margin-top:4px;}
+#pts-hab{font-size:6px;color:var(--alma);text-shadow:0 0 8px var(--alma);}
+.btn-cerrar-hab{background:transparent;border:1px solid rgba(200,184,154,.28);color:var(--hueso);padding:9px 28px;font-family:'Uncial Antiqua',cursive;font-size:6px;cursor:pointer;transition:all .18s;letter-spacing:2px;}
+.btn-cerrar-hab:hover{border-color:var(--sangre);color:#fff;}
+
+/* ─── TIENDA ─────────────────────────────────────────────────────────────── */
+#pantalla-tienda{position:absolute;inset:0;z-index:55;background:rgba(2,1,0,.98);display:none;flex-direction:column;align-items:center;padding:24px 16px;gap:14px;overflow-y:auto;}
+#pantalla-tienda h2{font-family:'Cinzel Decorative',serif;font-size:16px;color:var(--oro);letter-spacing:4px;}
+.tienda-tabs{display:flex;gap:8px;}
+.tienda-tab{background:transparent;border:1px solid rgba(200,184,154,.25);color:var(--hueso);padding:7px 18px;font-family:'Uncial Antiqua',cursive;font-size:6px;cursor:pointer;transition:all .18s;}
+.tienda-tab.activo,.tienda-tab:hover{border-color:var(--oro);color:var(--oro);}
+.tienda-items{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:680px;}
+.tienda-item{background:rgba(10,5,0,.9);border:1px solid rgba(200,184,154,.2);padding:12px 16px;width:186px;cursor:pointer;transition:all .2s;}
+.tienda-item:hover{border-color:var(--oro);background:rgba(212,160,23,.07);}
+.ti-ico{font-size:22px;margin-bottom:6px;}
+.ti-nom{font-size:6px;color:var(--hueso);margin-bottom:4px;}
+.ti-desc{font-family:'Crimson Text',serif;font-size:11px;color:rgba(200,184,154,.6);font-style:italic;line-height:1.3;margin-bottom:5px;}
+.ti-precio{font-size:5.5px;color:var(--oro);}
+.ti-sel{border-color:var(--oro);background:rgba(212,160,23,.1);}
+#oro-display{font-size:6.5px;color:var(--oro);text-shadow:0 0 8px var(--oro);}
+.btn-comp{background:rgba(212,160,23,.12);border:1px solid var(--oro);color:var(--oro);padding:8px 20px;font-family:'Uncial Antiqua',cursive;font-size:6px;cursor:pointer;transition:all .18s;}
+.btn-comp:hover{background:rgba(212,160,23,.28);}
+
+/* ─── PANTALLAS OVERLAY ──────────────────────────────────────────────────── */
+.pantalla{
+  position:absolute;inset:0;display:none;flex-direction:column;
+  align-items:center;justify-content:center;z-index:50;
+  background:radial-gradient(ellipse at center,#160800 0%,#060200 55%,#000 100%);gap:12px;
+}
+.titulo-m{
+  font-family:'Cinzel Decorative',serif;font-size:46px;color:var(--sangre);
+  text-shadow:0 0 32px rgba(192,0,26,.85),5px 5px 0 #000,-1px -1px 0 #3a0000;
+  letter-spacing:5px;animation:parpTitulo 5s infinite;
+}
+@keyframes parpTitulo{0%,93%,100%{opacity:1;}94%{opacity:.82;}95%{opacity:1;}97%{opacity:.88;}}
+.sub-m{font-size:9px;color:var(--oro);letter-spacing:9px;text-shadow:0 0 14px rgba(212,160,23,.5);}
+.div-m{width:320px;height:1px;background:linear-gradient(90deg,transparent,var(--sangre),transparent);}
+#botones-nivel{display:flex;flex-direction:column;align-items:center;gap:6px;}
+.btn-nv{
+  background:transparent;color:var(--hueso);border:1px solid rgba(192,0,26,.3);
+  padding:10px 36px;width:460px;font-family:'Uncial Antiqua',cursive;font-size:7px;
+  cursor:pointer;transition:all .2s;letter-spacing:1px;
+  position:relative;overflow:hidden;text-align:left;
+}
+.btn-nv::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--sangre),transparent);transform:translateX(-100%);transition:transform .3s ease;opacity:.2;}
+.btn-nv:hover{border-color:var(--sangre);color:#fff;}
+.btn-nv:hover::before{transform:translateX(0);}
+.btn-nv .lv-t{float:right;font-size:5px;opacity:.5;}
+.btn-nv .lv-misterio{display:block;font-size:5px;font-family:'Crimson Text',serif;font-style:italic;color:rgba(200,184,154,.32);margin-top:4px;font-weight:400;}
+.pie-m{font-size:5px;color:rgba(200,184,154,.18);letter-spacing:4px;}
+.titulo-ov{font-family:'Cinzel Decorative',serif;font-size:36px;color:var(--sangre);text-shadow:0 0 44px rgba(192,0,26,.9),4px 4px #000;animation:parpTitulo 2s infinite;}
+.titulo-ov.oro{color:var(--oro);text-shadow:0 0 44px rgba(212,160,23,.9),4px 4px #000;}
+.sub-ov{font-size:7px;color:var(--hueso);letter-spacing:5px;opacity:.6;}
+#msg-muerte{font-family:'Crimson Text',serif;font-style:italic;font-size:15px;color:rgba(200,184,154,.5);max-width:440px;text-align:center;line-height:1.6;}
+#stats-clear{font-size:5.5px;color:rgba(200,184,154,.42);line-height:2.5;text-align:center;letter-spacing:2px;}
+.btn-ov{background:transparent;color:var(--hueso);border:1px solid rgba(200,184,154,.3);padding:10px 36px;font-family:'Uncial Antiqua',cursive;font-size:6px;cursor:pointer;transition:all .2s;letter-spacing:2px;}
+.btn-ov:hover{border-color:var(--sangre);color:#fff;background:rgba(192,0,26,.08);}
+#btn-volver{position:absolute;top:14px;right:14px;font-size:5px;color:rgba(200,184,154,.3);border:1px solid rgba(200,184,154,.1);padding:6px 12px;cursor:pointer;transition:all .2s;z-index:60;background:rgba(0,0,0,.5);display:none;pointer-events:all;}
+#btn-volver:hover{color:var(--hueso);border-color:rgba(200,184,154,.3);}
+</style>
+</head>
+<body>
+
+<!-- Canvas del juego -->
+<canvas id="juego" width="1024" height="576"></canvas>
+<canvas id="clima-canvas" width="1024" height="576"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-barras">
+    <div class="barra-fila"><span class="barra-etiq" style="color:#c00">HP</span><div class="barra-pista"><div class="barra-relleno" id="fill-hp" style="width:100%"></div></div></div>
+    <div class="barra-fila"><span class="barra-etiq" style="color:var(--alma)">AL</span><div class="barra-pista"><div class="barra-relleno" id="fill-alma" style="width:100%"></div></div></div>
+    <div class="barra-fila"><span class="barra-etiq" style="color:#5dbb00">ST</span><div class="barra-pista"><div class="barra-relleno" id="fill-sta" style="width:100%"></div></div></div>
+    <div class="barra-fila"><span class="barra-etiq" style="color:var(--oro)">XP</span><div class="barra-pista"><div class="barra-relleno" id="fill-xp" style="width:0%"></div></div></div>
+    <div class="barra-fila"><span class="barra-etiq" style="color:#f00">☠</span><div class="barra-pista"><div class="barra-relleno" id="fill-rabia" style="width:0%"></div></div></div>
+  </div>
+  <div class="hud-info-lv" id="hud-lv">NV 1 — 0 PTS</div>
+  <div class="hud-derecha">
+    <div>MUERTES <span id="cnt-muertes">0</span></div>
+    <div>BAJAS <span id="cnt-bajas">0</span></div>
+    <div>ORO <span id="cnt-oro">0</span></div>
+    <div id="nv-hud-nom" style="font-size:5px;color:rgba(200,184,154,.28);margin-top:3px;"></div>
+  </div>
+  <div id="combo-display">
+    <div class="combo-paso" id="cp0">● CORTE I</div>
+    <div class="combo-paso" id="cp1">● CORTE II</div>
+    <div class="combo-paso" id="cp2">● APLASTANTE</div>
+  </div>
+  <div id="hud-arma">
+    <div class="arma-icono" id="icono-arma">⚔</div>
+    <div class="arma-nombre" id="nombre-arma">DRAGONSLAYER</div>
+  </div>
+  <div id="hud-skills">
+    <div class="skill-slot"><span>🔥</span><div class="skill-cd" id="sk-q-cd" style="display:none"></div><span class="skill-key">Q</span></div>
+    <div class="skill-slot"><span>⚡</span><div class="skill-cd" id="sk-e-cd" style="display:none"></div><span class="skill-key">E</span></div>
+    <div class="skill-slot"><span>💀</span><div class="skill-cd" id="sk-r-cd" style="display:none"></div><span class="skill-key">R</span></div>
+    <div class="skill-slot"><span>🌑</span><div class="skill-cd" id="sk-f-cd" style="display:none"></div><span class="skill-key">F</span></div>
+  </div>
+  <div id="hud-furia">⚡ MODO BERSERKER ⚡</div>
+  <div id="wrap-boss"><div id="boss-nom">???</div><div id="boss-pista"><div id="boss-fill"></div></div><div id="boss-fase"></div></div>
+  <div id="ctrl-hint">
+    CLICK IZQ — COMBO (3 GOLPES)<br>
+    WASD/FLECHAS — MOVER<br>
+    SPACE/W — SALTAR<br>
+    SHIFT — ESQUIVAR<br>
+    CLICK DER — PARRY/BLOQUEO<br>
+    Q — CONJURO &nbsp; E — BERSERKER<br>
+    R — CURAR &nbsp; F — HAB.ESP<br>
+    H — HABILIDADES &nbsp; M/ESC — PAUSA
+  </div>
+</div>
+
+<!-- Overlays de efecto -->
+<div id="flash-dano"></div>
+<div id="flash-locura"></div>
+<div id="flash-parry"></div>
+<div id="flash-hitstop"></div>
+<div id="caja-frase"></div>
+<div id="flash-nivel"><div class="fn-t" id="fn-t"></div><div class="fn-s" id="fn-s"></div></div>
+<div id="notif"></div>
+<div id="npc-dialogo">
+  <div id="npc-nombre"></div>
+  <div id="npc-texto"></div>
+  <div id="npc-opciones"></div>
+</div>
+<div id="btn-volver" onclick="abrirMenu()">ESC — MENÚ</div>
+
+<!-- ─── MENÚ PRINCIPAL ─────────────────────────────────────────────────────── -->
+<div class="pantalla" id="menu-principal">
+  <div style="text-align:center">
+    <div class="titulo-m">BERSERK SOULS</div>
+    <div class="sub-m">EL ECLIPSE DE LA MARCA</div>
+  </div>
+  <div class="div-m"></div>
+  <div id="botones-nivel"></div>
+  <div class="div-m"></div>
+  <div class="pie-m">◆ UN MUNDO DE SACRIFICIO Y ACERO ◆</div>
+</div>
+
+<!-- ─── GAME OVER ─────────────────────────────────────────────────────────── -->
+<div class="pantalla" id="pantalla-over">
+  <div class="titulo-ov">HAS MUERTO</div>
+  <div class="sub-ov">LA MARCA RECLAMA OTRA ALMA</div>
+  <div id="msg-muerte"></div>
+  <button class="btn-ov" id="btn-retry">INTENTAR DE NUEVO</button>
+  <button class="btn-ov" id="btn-over-menu">MENÚ PRINCIPAL</button>
+</div>
+
+<!-- ─── NIVEL SUPERADO ────────────────────────────────────────────────────── -->
+<div class="pantalla" id="pantalla-clear">
+  <div class="titulo-ov oro">NIVEL SUPERADO</div>
+  <div class="sub-ov">TU FUERZA HA SIDO PROBADA</div>
+  <div id="stats-clear"></div>
+  <button class="btn-ov" id="btn-siguiente">SIGUIENTE NIVEL →</button>
+  <button class="btn-ov" id="btn-clear-menu">MENÚ PRINCIPAL</button>
+</div>
+
+<!-- ─── VICTORIA FINAL ────────────────────────────────────────────────────── -->
+<div class="pantalla" id="pantalla-victoria">
+  <div class="titulo-ov oro" style="font-size:30px">EL HALCÓN HA CAÍDO</div>
+  <div class="sub-ov">GUTS PERMANECE SOLO…</div>
+  <div style="font-family:'Crimson Text',serif;font-style:italic;font-size:15px;color:var(--hueso);text-align:center;max-width:480px;line-height:1.8;margin:6px 0">
+    "Incluso si debo soportarlo en soledad,<br>seguiré avanzando. Eso es todo lo que sé hacer."
+  </div>
+  <div id="stats-vic" style="font-size:5.5px;color:rgba(200,184,154,.38);text-align:center;letter-spacing:2px;line-height:2.5;"></div>
+  <button class="btn-ov" id="btn-vic-menu" style="margin-top:8px">VOLVER AL MENÚ</button>
+</div>
+
+<!-- ─── PAUSA ─────────────────────────────────────────────────────────────── -->
+<div class="pantalla" id="pantalla-pausa" style="background:rgba(0,0,0,.92)">
+  <div class="titulo-ov" style="font-size:24px">EN PAUSA</div>
+  <div style="font-family:'Crimson Text',serif;font-style:italic;font-size:13px;color:rgba(200,184,154,.42)">"Descansa, guerrero. El eclipse te espera."</div>
+  <button class="btn-ov" id="btn-reanudar">REANUDAR</button>
+  <button class="btn-ov" id="btn-pausa-hab">ÁRBOL DE HABILIDADES</button>
+  <button class="btn-ov" id="btn-pausa-tienda">TIENDA</button>
+  <button class="btn-ov" id="btn-pausa-menu">MENÚ PRINCIPAL</button>
+</div>
+
+<!-- ─── ÁRBOL HABILIDADES ─────────────────────────────────────────────────── -->
+<div id="pantalla-hab">
+  <h2>ÁRBOL DE HABILIDADES</h2>
+  <div id="pts-hab">PUNTOS: 0</div>
+  <div class="arboles-wrap" id="cont-arboles"></div>
+  <button class="btn-cerrar-hab" id="btn-cerrar-hab">CERRAR</button>
+</div>
+
+<!-- ─── TIENDA ─────────────────────────────────────────────────────────────── -->
+<div id="pantalla-tienda">
+  <h2>MERCADER DE LAS SOMBRAS</h2>
+  <div id="oro-display">ORO: 0</div>
+  <div class="tienda-tabs">
+    <button class="tienda-tab activo" onclick="cambiarTab('armas',this)">ARMAS</button>
+    <button class="tienda-tab" onclick="cambiarTab('mejoras',this)">MEJORAS</button>
+    <button class="tienda-tab" onclick="cambiarTab('consumibles',this)">CONSUMIBLES</button>
+  </div>
+  <div class="tienda-items" id="items-tienda"></div>
+  <div style="display:flex;gap:10px">
+    <button class="btn-comp" id="btn-comprar">COMPRAR</button>
+    <button class="btn-comp" style="border-color:rgba(200,184,154,.3);color:var(--hueso)" id="btn-cerrar-tienda">CERRAR</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+// ═══════════════════════════════════════════════════════════════════════════════
+//  BERSERK SOULS — Reconstrucción Definitiva
+//  Autor: Rockstar-style reconstruction
+//  Errores corregidos: loop roto, limpiarInput vs limpiaInput, referencia a
+//  datosNivel.enemigos en cuervos, jugador.hitConf vs hitConfirmado,
+//  matarEnemigo vs matarE, todos los sistemas reescritos y optimizados.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// ─── CANVAS / CONTEXTOS ──────────────────────────────────────────────────────
+const C = document.getElementById('juego');
+const ctx = C.getContext('2d');
+const climaC = document.getElementById('clima-canvas');
+const climaCtx = climaC.getContext('2d');
+const W = C.width, H = C.height;
+
+// ─── AUDIO PROCEDURAL ────────────────────────────────────────────────────────
+let aCtx = null;
+
+function initAudio() {
+  if (!aCtx) {
+    aCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+}
+
+// Función base para generar sonidos con oscilador
+function snd(freq, dur, type='sawtooth', vol=0.4, freqEnd=null) {
+  if (!aCtx) return;
+  try {
+    const o = aCtx.createOscillator();
+    const g = aCtx.createGain();
+    const n = aCtx.currentTime;
+    o.type = type;
+    o.frequency.setValueAtTime(freq, n);
+    if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, n + dur / 1000);
+    g.gain.setValueAtTime(vol, n);
+    g.gain.exponentialRampToValueAtTime(0.001, n + dur / 1000);
+    o.connect(g);
+    g.connect(aCtx.destination);
+    o.start(n);
+    o.stop(n + dur / 1000 + 0.05);
+  } catch(e) { /* silencio si falla */ }
+}
+
+// Biblioteca de sonidos del juego
+const SND = {
+  golpe1:     () => { snd(220, 80, 'sawtooth', .5); snd(110, 120, 'square', .2); },
+  golpe2:     () => { snd(180, 100, 'sawtooth', .55); snd(90, 140, 'square', .25); },
+  golpe3:     () => { snd(100, 200, 'sawtooth', .7); snd(50, 250, 'square', .4); },
+  golpeCarg:  () => { snd(80, 300, 'sawtooth', .8); snd(40, 350, 'square', .5); snd(160, 200, 'sawtooth', .3, 60); },
+  golpeAereo: () => { snd(300, 80, 'sine', .4); snd(180, 100, 'sawtooth', .5); },
+  impacto:    () => { snd(130, 90, 'square', .65); snd(55, 140, 'sawtooth', .35); },
+  impactoGde: () => { snd(80, 200, 'sawtooth', .85); snd(40, 180, 'square', .5); },
+  parry:      () => { snd(800, 60, 'square', .7); snd(1200, 80, 'sine', .4); },
+  esquiva:    () => snd(380, 70, 'sine', .3),
+  conjuro:    () => { snd(200, 220, 'sine', .55); snd(400, 170, 'sine', .25); },
+  curar:      () => { snd(900, 270, 'sine', .45); snd(1200, 210, 'sine', .28); },
+  furia:      () => { snd(1400, 900, 'sawtooth', .7); snd(700, 900, 'square', .38); },
+  morir:      () => snd(90, 700, 'sawtooth', .8),
+  recoger:    () => { snd(700, 110, 'sine', .5); snd(1050, 170, 'sine', .32); },
+  salto:      () => snd(300, 75, 'sine', .28),
+  dobleJump:  () => { snd(500, 70, 'sine', .3); snd(700, 55, 'sine', .18); },
+  boss:       () => { snd(60, 1300, 'sawtooth', .9); snd(40, 1100, 'square', .55); },
+  flecha:     () => snd(500, 55, 'square', .28),
+  explosion:  () => { snd(80, 400, 'sawtooth', .9); snd(40, 300, 'square', .55); },
+  teleport:   () => { snd(500, 100, 'sine', .35); snd(250, 150, 'sine', .25, 100); },
+  moneda:     () => { snd(880, 120, 'sine', .45); snd(1100, 100, 'sine', .3); },
+  npc:        () => { snd(440, 150, 'sine', .35); snd(550, 120, 'sine', .25); },
+  secreto:    () => { snd(660, 200, 'sine', .5); snd(880, 200, 'sine', .4); snd(1100, 200, 'sine', .3); },
+};
+
+// ─── ESTADOS ─────────────────────────────────────────────────────────────────
+const ST = {
+  MENU:'menu', JUGA:'juga', PAUSA:'pausa',
+  MUERTO:'muerto', CLEAR:'clear', VIC:'vic',
+  HAB:'hab', TIENDA:'tienda'
+};
+let estado = ST.MENU;
+let estadoPrev = ST.MENU;
+
+// ─── INPUT ────────────────────────────────────────────────────────────────────
+// T = teclas sostenidas, P = presionadas este frame (se limpian al final)
+const T = {}, P = {};
+window.addEventListener('keydown', e => {
+  if (!T[e.key]) P[e.key] = true; // registra solo la presión nueva
+  T[e.key] = true;
+  // Solo prevenir default para teclas del juego, no F5/F12/etc.
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) {
+    e.preventDefault();
+  }
+});
+window.addEventListener('keyup', e => { T[e.key] = false; });
+
+// CORRECCIÓN: función de limpieza nombrada consistentemente
+function limpiarInput() {
+  for (const k in P) delete P[k];
+}
+
+const abajo = (...ks) => ks.some(k => T[k]);
+const pres   = (...ks) => ks.some(k => P[k]);
+
+// Mouse
+let mouseX = 0, mouseY = 0;
+let clickIzq = false, clickDer = false, clickIzqPrev = false;
+
+C.addEventListener('mousemove', e => {
+  const r = C.getBoundingClientRect();
+  mouseX = e.clientX - r.left;
+  mouseY = e.clientY - r.top;
+});
+C.addEventListener('mousedown', e => {
+  initAudio();
+  if (e.button === 0) clickIzq = true;
+  if (e.button === 2) clickDer = true;
+  e.preventDefault();
+});
+C.addEventListener('mouseup', e => {
+  if (e.button === 0) clickIzq = false;
+  if (e.button === 2) clickDer = false;
+});
+C.addEventListener('contextmenu', e => e.preventDefault());
+
+// ─── SCREENSHAKE ──────────────────────────────────────────────────────────────
+let shakeAmt = 0, shakeX = 0, shakeY = 0;
+let hitstopTimer = 0; // frames de congelación tras impacto fuerte
+
+function shake(amt) {
+  shakeAmt = Math.max(shakeAmt, amt);
+}
+
+function actualizaShake() {
+  if (shakeAmt > 0.1) {
+    shakeX = (Math.random() - 0.5) * shakeAmt;
+    shakeY = (Math.random() - 0.5) * shakeAmt;
+    shakeAmt *= 0.78;
+  } else {
+    shakeX = 0; shakeY = 0; shakeAmt = 0;
+  }
+}
+
+// Hitstop: congela el juego brevemente para sentir el impacto
+function triggerHitstop(frames) {
+  hitstopTimer = Math.max(hitstopTimer, frames);
+  const el = document.getElementById('flash-hitstop');
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', frames * 16);
+}
+
+// ─── CÁMARA ───────────────────────────────────────────────────────────────────
+let camX = 0, camY = 0;
+function actualizaCam(tx, ty, mw, mh) {
+  const targetX = Math.max(0, Math.min(tx - W / 2, mw - W));
+  const targetY = Math.max(0, Math.min(ty - H / 2, mh - H));
+  camX += (targetX - camX) * 0.1;
+  camY += (targetY - camY) * 0.1;
+}
+
+// ─── PARTÍCULAS ───────────────────────────────────────────────────────────────
+const PARTS = [];
+
+function spawnP(x, y, n, op = {}) {
+  for (let i = 0; i < n; i++) {
+    const angBase = op.ang ?? (Math.random() * Math.PI * 2);
+    const spread  = op.spr ?? Math.PI * 2;
+    const a = angBase - spread / 2 + Math.random() * spread;
+    const v = op.vel ?? (2 + Math.random() * 5);
+    PARTS.push({
+      x, y,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v - (op.sub ?? 0),
+      vida: op.vida ?? 40,
+      max: op.vida ?? 40,
+      col: op.cols ? op.cols[0 | Math.random() * op.cols.length] : '#ff4400',
+      sz: op.sz ?? (2 + Math.random() * 3),
+      gr: op.gr ?? 0.3,
+    });
+  }
+}
+
+function updP(dt) {
+  for (let i = PARTS.length - 1; i >= 0; i--) {
+    const p = PARTS[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += p.gr * dt;
+    p.vx *= 0.96;
+    p.vida -= dt;
+    if (p.vida <= 0) PARTS.splice(i, 1);
+  }
+}
+
+function drawP() {
+  for (const p of PARTS) {
+    ctx.globalAlpha = Math.max(0, p.vida / p.max);
+    ctx.fillStyle = p.col;
+    ctx.fillRect(p.x - camX - p.sz / 2, p.y - camY - p.sz / 2, p.sz, p.sz);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ─── LORE / FRASES ────────────────────────────────────────────────────────────
+const LORE = {
+  guts: [
+    "La Marca arde… pero mi furia arde más fuerte.",
+    "Seguiré avanzando. Eso es todo lo que sé.",
+    "Aunque el mundo entero se vuelva mi enemigo.",
+    "Esta espada es demasiado grande para llamarse espada.",
+    "No tengo tiempo para el miedo.",
+    "No voy a morir aquí. Aún no.",
+  ],
+  zodd: [
+    "¡Demuéstrame tu fuerza, portador de la Marca!",
+    "¡Eres digno del título de Berserker!",
+    "Solo los que sobreviven merecen ver el amanecer.",
+  ],
+  griffith: [
+    "Los sueños pertenecen a quienes pueden tomarlos.",
+    "El sacrificio es el único camino hacia la divinidad.",
+    "¿Puedes realmente llamarte amigo mío, Guts?",
+  ],
+  casca: [
+    "¡Pelea, Guts! ¡No te rindas!",
+    "Aún hay razones para seguir viviendo.",
+    "Juntos podemos con todo.",
+  ],
+  muerte: [
+    "La Brigada del Halcón te observa desde el vacío.",
+    "Incluso los héroes caen durante el eclipse.",
+    "Levántate, guerrero. Este no es tu fin.",
+    "La Marca sangra. También tu orgullo.",
+    "El sacrificio no fue suficiente... esta vez.",
+    "El Dios Mano te ha reclamado.",
+  ],
+  apostol: [
+    "Soy el enviado del Dios Mano.",
+    "Tu Marca te condena.",
+    "El sacrificio fue necesario.",
+    "No puedes escapar del Eclipse.",
+  ],
+  parry:  ["¡Perfecto!", "¡El momento exacto!", "¡Golpe desviado!"],
+  combo:  ["¡Combo!", "¡Encadenado!", "¡Imparable!"],
+  secreto:["...algo se oculta aquí.", "Las sombras guardan secretos.", "¿Sientes esa presencia?"],
+};
+
+let fraseTimer = null;
+
+function mostraFrase(tipo) {
+  const banco = LORE[tipo] ?? LORE.guts;
+  const frase = banco[0 | Math.random() * banco.length];
+  const box = document.getElementById('caja-frase');
+  box.textContent = `"${frase}"`;
+  box.style.display = 'block';
+  if (fraseTimer) clearTimeout(fraseTimer);
+  fraseTimer = setTimeout(() => { box.style.display = 'none'; }, 3500);
+}
+
+// ─── EFECTOS UI ───────────────────────────────────────────────────────────────
+let tFlashDano = 0, tFlashParry = 0, tNotif = null;
+
+function flashDano()  { tFlashDano = 10;  document.getElementById('flash-dano').style.display  = 'block'; }
+function flashParry() { tFlashParry = 8;  document.getElementById('flash-parry').style.display = 'block'; }
+
+function updFlashes(dt) {
+  if (tFlashDano  > 0) { tFlashDano  -= dt; if (tFlashDano  <= 0) document.getElementById('flash-dano').style.display  = 'none'; }
+  if (tFlashParry > 0) { tFlashParry -= dt; if (tFlashParry <= 0) document.getElementById('flash-parry').style.display = 'none'; }
+}
+
+function notif(txt) {
+  const el = document.getElementById('notif');
+  el.textContent = txt;
+  el.style.display = 'block';
+  if (tNotif) clearTimeout(tNotif);
+  tNotif = setTimeout(() => { el.style.display = 'none'; }, 2500);
+}
+
+function flashNivel(nom, sub = 'ADENTRA SI TE ATREVES') {
+  const el = document.getElementById('flash-nivel');
+  document.getElementById('fn-t').textContent = nom;
+  document.getElementById('fn-s').textContent = sub;
+  el.style.display = 'block';
+  el.style.animation = 'none';
+  el.offsetHeight; // reflow para reiniciar animación
+  el.style.animation = 'animFlash 3s ease forwards';
+  setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+// ─── CLIMA DINÁMICO ───────────────────────────────────────────────────────────
+const CLIMAS = ['normal','normal','lluvia','ceniza','niebla','eclipse','tormenta_roja'];
+let climaActual = 'normal';
+let timerClima = 600;
+let intensidadClima = 0;
+let gotasLluvia = [];
+let particsCeniza = [];
+
+function iniciarClima(tipo) {
+  climaActual = tipo;
+  intensidadClima = 0;
+  gotasLluvia = [];
+  particsCeniza = [];
+  if (tipo !== 'normal') notif(`🌑 ${tipo.toUpperCase().replace('_',' ')}`);
+}
+
+function actualizaClima(dt) {
+  timerClima -= dt;
+  if (timerClima <= 0 && estado === ST.JUGA) {
+    timerClima = 400 + Math.random() * 800;
+    iniciarClima(CLIMAS[0 | Math.random() * CLIMAS.length]);
+  }
+  intensidadClima = Math.min(1, intensidadClima + 0.003 * dt);
+
+  // Generar gotas de lluvia
+  if (climaActual === 'lluvia' || climaActual === 'tormenta_roja') {
+    for (let i = 0; i < 3; i++) {
+      gotasLluvia.push({
+        x: Math.random() * W,
+        y: 0,
+        vy: 8 + Math.random() * 6,
+        vx: climaActual === 'tormenta_roja' ? -2 : -0.5,
+        vida: 80,
+      });
+    }
+  }
+
+  // Generar partículas de ceniza
+  if (climaActual === 'ceniza') {
+    for (let i = 0; i < 2; i++) {
+      particsCeniza.push({
+        x: Math.random() * W,
+        y: 0,
+        vy: 0.8 + Math.random(),
+        vx: (Math.random() - 0.5) * 0.5,
+        vida: 200 + Math.random() * 100,
+        sz: 1.5 + Math.random(),
+      });
+    }
+  }
+
+  // Actualizar y limpiar gotas
+  for (let i = gotasLluvia.length - 1; i >= 0; i--) {
+    const g = gotasLluvia[i];
+    g.x += g.vx * dt; g.y += g.vy * dt; g.vida -= dt;
+    if (g.vida <= 0) gotasLluvia.splice(i, 1);
+  }
+
+  // Actualizar y limpiar ceniza
+  for (let i = particsCeniza.length - 1; i >= 0; i--) {
+    const p = particsCeniza[i];
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vida -= dt;
+    if (p.vida <= 0) particsCeniza.splice(i, 1);
+  }
+}
+
+function dibujaClima() {
+  climaCtx.clearRect(0, 0, W, H);
+  const a = intensidadClima * 0.7;
+
+  if (climaActual === 'eclipse') {
+    climaCtx.fillStyle = `rgba(30,0,5,${a * 0.6})`;
+    climaCtx.fillRect(0, 0, W, H);
+    const grd = climaCtx.createRadialGradient(W/2, H/2, 50, W/2, H/2, 450);
+    grd.addColorStop(0, 'transparent');
+    grd.addColorStop(1, `rgba(80,0,0,${a * 0.5})`);
+    climaCtx.fillStyle = grd;
+    climaCtx.fillRect(0, 0, W, H);
+  }
+
+  if (climaActual === 'niebla') {
+    climaCtx.fillStyle = `rgba(20,15,25,${a * 0.4})`;
+    climaCtx.fillRect(0, 0, W, H);
+  }
+
+  if (climaActual === 'lluvia') {
+    climaCtx.strokeStyle = `rgba(140,160,200,${a * 0.4})`;
+    climaCtx.lineWidth = 1;
+    for (const g of gotasLluvia) {
+      climaCtx.beginPath();
+      climaCtx.moveTo(g.x, g.y);
+      climaCtx.lineTo(g.x + g.vx * 3, g.y + 8);
+      climaCtx.stroke();
+    }
+  }
+
+  if (climaActual === 'tormenta_roja') {
+    climaCtx.fillStyle = `rgba(60,0,0,${a * 0.3})`;
+    climaCtx.fillRect(0, 0, W, H);
+    climaCtx.strokeStyle = `rgba(200,50,20,${a * 0.5})`;
+    climaCtx.lineWidth = 1;
+    for (const g of gotasLluvia) {
+      climaCtx.beginPath();
+      climaCtx.moveTo(g.x, g.y);
+      climaCtx.lineTo(g.x - 6, g.y + 8);
+      climaCtx.stroke();
+    }
+  }
+
+  if (climaActual === 'ceniza') {
+    climaCtx.fillStyle = `rgba(180,160,120,${a * 0.5})`;
+    for (const p of particsCeniza) {
+      climaCtx.globalAlpha = (p.vida / 300) * 0.5;
+      climaCtx.fillRect(p.x, p.y, p.sz, p.sz);
+    }
+    climaCtx.globalAlpha = 1;
+  }
+}
+
+// ─── ARMAS ────────────────────────────────────────────────────────────────────
+const ARMAS_DEF = {
+  dragonslayer: {
+    nom:'DRAGONSLAYER', ico:'⚔', dano:2, vel:26, alcance:75,
+    combo:['CORTE HORIZONTAL','CORTE VERTICAL','GOLPE APLASTANTE'],
+    cols:['#cc0000','#ff4400','#ffaa00'], especial:'cargado',
+  },
+  espada_rapida: {
+    nom:'ESPADA RÁPIDA', ico:'🗡', dano:1, vel:16, alcance:52,
+    combo:['FILO RÁPIDO','SEGUNDO FILO','TRIPLE FIJO'],
+    cols:['#aaccff','#4488ff','#88ffff'], especial:'combo_ext',
+  },
+  espada_maldita: {
+    nom:'ESPADA MALDITA', ico:'🌑', dano:3, vel:34, alcance:70,
+    combo:['TAJO OSCURO','CORTE MALDITO','DESGARRO'],
+    cols:['#880088','#cc00cc','#ff88ff'], especial:'veneno',
+  },
+  espada_fuego: {
+    nom:'ESPADA DE FUEGO', ico:'🔥', dano:2, vel:28, alcance:65,
+    combo:['LLAMARADA','ARCO ÍGNEO','EXPLOSIÓN'],
+    cols:['#ff4400','#ff8800','#ffcc00'], especial:'fuego',
+  },
+  gran_martillo: {
+    nom:'GRAN MARTILLO', ico:'🔨', dano:5, vel:50, alcance:60,
+    combo:['GOLPE TIERRA','ONDA SÍSMICA','DEVASTACIÓN'],
+    cols:['#888888','#aaaaaa','#ffffff'], especial:'onda',
+  },
+};
+
+let armaActiva = 'dragonslayer';
+let armasDesbloqueadas = new Set(['dragonslayer']);
+
+// ─── ÁRBOL DE HABILIDADES ─────────────────────────────────────────────────────
+const HABS_DEF = {
+  combate: [
+    {id:'combo_ext',   nom:'Combo Extendido',   desc:'El combo básico encadena un 4.º golpe.',          costo:2, req:null},
+    {id:'critico',     nom:'Golpe Crítico',      desc:'15% de prob. de daño doble por ataque.',          costo:2, req:null},
+    {id:'aplastante',  nom:'Golpe Aplastante',   desc:'El 3.er golpe marea al enemigo 1 segundo.',       costo:3, req:'combo_ext'},
+    {id:'torbellino',  nom:'Torbellino [F]',     desc:'Gira atacando en radio. Coste: 40 alma.',         costo:3, req:'critico'},
+    {id:'ejecucion',   nom:'Ejecución',          desc:'Enemigo <25% HP: posibilidad de matar al instante.', costo:4, req:'aplastante'},
+  ],
+  magia: [
+    {id:'conjuro_tri', nom:'Conjuro Triple',     desc:'Dispara 3 proyectiles en abanico.',               costo:2, req:null},
+    {id:'muro_almas',  nom:'Muro de Almas [F]',  desc:'Barrera que bloquea proyectiles 5 seg.',          costo:3, req:'conjuro_tri'},
+    {id:'explosion',   nom:'Explosión de Marca', desc:'El conjuro explota al impactar en área.',         costo:3, req:'conjuro_tri'},
+    {id:'succion',     nom:'Succión de Alma',     desc:'Matar enemigos restaura 15 de alma.',            costo:2, req:null},
+    {id:'cuervo',      nom:'Cuervo de la Marca [F]', desc:'Invoca cuervo que persigue enemigos.',        costo:4, req:'muro_almas'},
+  ],
+  cuerpo: [
+    {id:'doble_salto', nom:'Salto Doble',        desc:'Permite un segundo salto en el aire.',            costo:1, req:null},
+    {id:'esquiva_perf',nom:'Esquiva Perfecta',   desc:'Esquivar en el momento exacto da SlowMo.',        costo:3, req:'doble_salto'},
+    {id:'resistencia', nom:'Piel de Acero',      desc:'HP máximo +3.',                                   costo:2, req:null},
+    {id:'absorber',    nom:'Absorber Golpe',      desc:'20% de reducir daño recibido a la mitad.',       costo:3, req:'resistencia'},
+    {id:'berserk_ext', nom:'Frenesí Eterno',     desc:'Modo Berserker dura el doble.',                   costo:3, req:'esquiva_perf'},
+  ],
+};
+
+let habsAprendidas = new Set();
+let ptsHab = 0;
+
+function tieneReq(def) {
+  return !def.req || habsAprendidas.has(def.req);
+}
+
+function aprenderHab(id) {
+  const todas = [...HABS_DEF.combate, ...HABS_DEF.magia, ...HABS_DEF.cuerpo];
+  const def = todas.find(h => h.id === id);
+  if (!def || habsAprendidas.has(id)) return;
+  if (!tieneReq(def)) { notif('⚠ REQUISITO NO CUMPLIDO'); return; }
+  if (ptsHab < def.costo) { notif('⚠ PUNTOS INSUFICIENTES'); return; }
+  habsAprendidas.add(id);
+  ptsHab -= def.costo;
+  notif(`✓ ${def.nom.toUpperCase()} APRENDIDA`);
+  // Efectos inmediatos al aprender
+  if (id === 'resistencia') { jugador.maxHp += 3; jugador.hp = Math.min(jugador.hp + 3, jugador.maxHp); }
+  if (id === 'doble_salto') jugador.tieneDoble = true;
+  construyeHabs();
+  guardar();
+}
+
+function construyeHabs() {
+  const c = document.getElementById('cont-arboles');
+  c.innerHTML = '';
+  const cats = [{k:'combate',t:'COMBATE'},{k:'magia',t:'MAGIA'},{k:'cuerpo',t:'CUERPO'}];
+  for (const cat of cats) {
+    const d = document.createElement('div');
+    d.className = 'arbol-cat';
+    const h = document.createElement('div');
+    h.className = 'arbol-tit';
+    h.textContent = cat.t;
+    d.appendChild(h);
+    for (const hab of HABS_DEF[cat.k]) {
+      const card = document.createElement('div');
+      card.className = 'hab-card';
+      if (habsAprendidas.has(hab.id)) card.classList.add('aprendida');
+      else if (!tieneReq(hab)) card.classList.add('bloqueada');
+      card.innerHTML = `<div class="h-n">${hab.nom}</div><div class="h-d">${hab.desc}</div><div class="h-c">COSTO: ${hab.costo}pts${hab.req ? ` | REQ: ${hab.req}` : ''}</div>`;
+      if (!habsAprendidas.has(hab.id) && tieneReq(hab)) {
+        card.onclick = () => aprenderHab(hab.id);
+      }
+      d.appendChild(card);
+    }
+    c.appendChild(d);
+  }
+  document.getElementById('pts-hab').textContent = `PUNTOS DISPONIBLES: ${ptsHab}`;
+}
+
+// ─── SISTEMA XP / NIVEL ───────────────────────────────────────────────────────
+let nivelJ = 1, xp = 0;
+const XP_REQ = [0, 100, 250, 500, 900, 1500, 2400, 3700, 5500, 8000];
+
+function xpSig() {
+  return XP_REQ[Math.min(nivelJ, XP_REQ.length - 1)] || 99999;
+}
+
+function ganarXP(n) {
+  xp += n;
+  while (xp >= xpSig() && nivelJ < 10) {
+    xp -= xpSig();
+    nivelJ++;
+    ptsHab += 2;
+    jugador.maxHp++;
+    jugador.hp = Math.min(jugador.hp + 1, jugador.maxHp);
+    jugador.maxAlma += 10;
+    notif(`⬆ NIVEL ${nivelJ} — +2 PUNTOS DE HABILIDAD`);
+    SND.curar();
+    guardar();
+  }
+}
+
+// ─── TIENDA ───────────────────────────────────────────────────────────────────
+let oro = 0;
+let tabTienda = 'armas';
+let itemSelTienda = null;
+
+const TIENDA_ITEMS = {
+  armas: [
+    {id:'espada_rapida',  nom:'ESPADA RÁPIDA',  ico:'🗡', desc:'Velocidad máxima, combo de triple filo.', precio:120, tipo:'arma'},
+    {id:'espada_maldita', nom:'ESPADA MALDITA',  ico:'🌑', desc:'Envenena enemigos, alto daño.',          precio:180, tipo:'arma'},
+    {id:'espada_fuego',   nom:'ESPADA DE FUEGO', ico:'🔥', desc:'Proyectiles de llama adicionales.',       precio:200, tipo:'arma'},
+    {id:'gran_martillo',  nom:'GRAN MARTILLO',   ico:'🔨', desc:'Máximo daño, onda de choque.',            precio:250, tipo:'arma'},
+  ],
+  mejoras: [
+    {id:'mejora_hp',      nom:'CÁLIZ DE SANGRE', ico:'🩸', desc:'HP máximo +2.',                  precio:80,  tipo:'mejora'},
+    {id:'mejora_alma',    nom:'PIEDRA DE ALMA',   ico:'💎', desc:'Alma máxima +20.',                precio:80,  tipo:'mejora'},
+    {id:'mejora_dano',    nom:'FILO MALDITO',     ico:'⚔',  desc:'Daño de espada +1 permanente.',  precio:150, tipo:'mejora'},
+    {id:'mejora_stam',    nom:'CORAZA LIGERA',    ico:'🛡',  desc:'Stamina máxima +20.',            precio:100, tipo:'mejora'},
+  ],
+  consumibles: [
+    {id:'pocion_hp',   nom:'POCIÓN DE SANGRE', ico:'🧪', desc:'Restaura 3 HP instantáneo.',      precio:40,  tipo:'consumible'},
+    {id:'pocion_alma', nom:'ESENCIA AZUL',      ico:'💧', desc:'Restaura 50 de alma.',            precio:35,  tipo:'consumible'},
+    {id:'amuleto',     nom:'AMULETO DE LA MARCA', ico:'☠', desc:'Revive con 1 HP una vez.',      precio:200, tipo:'consumible'},
+  ],
+};
+
+let compras = {mejora_dano: 0};
+let consumiblesInv = {pocion_hp:0, pocion_alma:0, amuleto:0};
+
+function cambiarTab(tab, btn) {
+  tabTienda = tab;
+  document.querySelectorAll('.tienda-tab').forEach(b => b.classList.remove('activo'));
+  btn.classList.add('activo');
+  renderizaTienda();
+}
+
+function renderizaTienda() {
+  const cont = document.getElementById('items-tienda');
+  cont.innerHTML = '';
+  document.getElementById('oro-display').textContent = 'ORO: ' + oro;
+  for (const item of TIENDA_ITEMS[tabTienda]) {
+    const div = document.createElement('div');
+    div.className = 'tienda-item' + (item === itemSelTienda ? ' ti-sel' : '');
+    div.innerHTML = `<div class="ti-ico">${item.ico}</div><div class="ti-nom">${item.nom}</div><div class="ti-desc">${item.desc}</div><div class="ti-precio">${item.precio} ORO</div>`;
+    div.onclick = () => { itemSelTienda = item; renderizaTienda(); };
+    cont.appendChild(div);
+  }
+}
+
+function comprar() {
+  if (!itemSelTienda) { notif('SELECCIONA UN ÍTEM'); return; }
+  const it = itemSelTienda;
+  if (oro < it.precio) { notif('⚠ ORO INSUFICIENTE'); return; }
+  oro -= it.precio;
+  if (it.tipo === 'arma') {
+    armasDesbloqueadas.add(it.id);
+    notif(`✓ ${it.nom} DESBLOQUEADA`);
+  } else if (it.tipo === 'mejora') {
+    if (it.id === 'mejora_hp')   { jugador.maxHp += 2;     jugador.hp   = Math.min(jugador.hp   + 2, jugador.maxHp); }
+    if (it.id === 'mejora_alma') { jugador.maxAlma += 20;  jugador.alma = Math.min(jugador.alma + 20, jugador.maxAlma); }
+    if (it.id === 'mejora_dano') { compras.mejora_dano = (compras.mejora_dano || 0) + 1; }
+    if (it.id === 'mejora_stam') { jugador.maxStamina += 20; }
+    notif(`✓ ${it.nom} APLICADA`);
+  } else if (it.tipo === 'consumible') {
+    consumiblesInv[it.id] = (consumiblesInv[it.id] || 0) + 1;
+    notif(`✓ ${it.nom} ×1 AÑADIDA`);
+  }
+  SND.moneda();
+  renderizaTienda();
+  guardar();
+}
+
+document.getElementById('btn-comprar').onclick = comprar;
+
+// ─── NPCs ─────────────────────────────────────────────────────────────────────
+function mostrarNPC(nom, texto, opciones) {
+  const d = document.getElementById('npc-dialogo');
+  document.getElementById('npc-nombre').textContent = nom;
+  document.getElementById('npc-texto').textContent = texto;
+  const oc = document.getElementById('npc-opciones');
+  oc.innerHTML = '';
+  for (const op of opciones) {
+    const b = document.createElement('button');
+    b.className = 'npc-btn';
+    b.textContent = op.txt;
+    b.onclick = () => {
+      d.style.display = 'none';
+      if (op.fn) op.fn();
+    };
+    oc.appendChild(b);
+  }
+  d.style.display = 'block';
+  SND.npc();
+}
+
+// ─── PROYECTILES ──────────────────────────────────────────────────────────────
+const PROJS = [];
+
+function spawnProj(x, y, vx, vy, deEnemigo, dano, vida=100, sz=8, col='#ff8800', tipo='normal') {
+  PROJS.push({x, y, vx, vy, deEnemigo, dano, vida, vidaMax:vida, sz, col, tipo});
+}
+
+// ─── CUERVOS ─────────────────────────────────────────────────────────────────
+const CUERVOS = [];
+
+function invocarCuervo() {
+  CUERVOS.push({x:jugador.x, y:jugador.y - 40, vx:0, vy:-2, vida:300, dano:3});
+}
+
+function updCuervos(dt) {
+  if (!datosNivel) return; // CORRECCIÓN: guard para evitar crash
+  for (let i = CUERVOS.length - 1; i >= 0; i--) {
+    const c = CUERVOS[i];
+    c.vida -= dt;
+    if (c.vida <= 0) { CUERVOS.splice(i, 1); continue; }
+
+    // Buscar enemigo más cercano vivo (CORRECCIÓN: datosNivel.enems, no .enemigos)
+    let bst = null, bd = 9999;
+    for (const e of datosNivel.enems) {
+      if (e.vivo) {
+        const d = Math.hypot(e.x - c.x, e.y - c.y);
+        if (d < bd) { bd = d; bst = e; }
+      }
+    }
+    if (bst) {
+      c.vx += (bst.x > c.x ? 1 : -1) * 0.3 * dt;
+      c.vy += (bst.y > c.y ? 1 : -1) * 0.25 * dt;
+      if (bd < 28) {
+        bst.hp -= c.dano;
+        bst.iF = 12;
+        spawnP(bst.x, bst.y, 4, {cols:['#111'], sz:3});
+        // CORRECCIÓN: usar matarE en lugar de matarEnemigo
+        if (bst.hp <= 0 && bst.vivo) matarE(bst);
+      }
+    } else {
+      c.vx *= 0.9;
+      c.vy -= 0.12;
+    }
+    c.vx *= 0.88;
+    c.vy *= 0.88;
+    c.x += c.vx;
+    c.y += c.vy;
+    spawnP(c.x, c.y, 1, {cols:['#111','#333'], sz:2, vida:10, gr:-0.03});
+  }
+}
+
+// ─── COMBO Y CONTROL DE ATAQUE ────────────────────────────────────────────────
+let comboPaso = -1;
+let comboTimer = 0;
+let cargando = false;
+let timerCarga = 0;
+let atacandoAereo = false;
+let parryActivo = false;
+let parryTimer = 0;
+let parryCooldown = 0;
+let bloqueando = false;
+
+function iniciaAtaque() {
+  const arma = ARMAS_DEF[armaActiva];
+  // Ataque aéreo (sin costo de stamina extra)
+  if (!jugador.grounded && !atacandoAereo) {
+    atacandoAereo = true;
+    jugador.atacando = true;
+    jugador.frameAtaque = 0;
+    jugador.hitConf = false; // CORRECCIÓN: unificado como hitConf
+    jugador.cdAtaque = arma.vel * 1.2;
+    jugador.stamina -= 10;
+    if (jugador.stamina <= 0) jugador.staminaAg = true;
+    SND.golpeAereo();
+    return;
+  }
+  // Ataque en tierra
+  if (jugador.grounded && !jugador.atacando && jugador.cdAtaque <= 0 && jugador.stamina >= 10) {
+    comboPaso = (comboPaso + 1) % 3;
+    if (comboTimer <= 0) comboPaso = 0;
+    comboTimer = arma.vel + 20;
+    jugador.atacando = true;
+    jugador.frameAtaque = 0;
+    jugador.hitConf = false; // CORRECCIÓN: consistente
+    jugador.cdAtaque = arma.vel;
+    jugador.stamina -= 10;
+    if (jugador.stamina <= 0) jugador.staminaAg = true;
+    const sfx = [SND.golpe1, SND.golpe2, SND.golpe3];
+    sfx[comboPaso]();
+    actualizaUICombo(comboPaso);
+  }
+}
+
+function actualizaUICombo(paso) {
+  const arma = ARMAS_DEF[armaActiva];
+  const disp = document.getElementById('combo-display');
+  disp.style.display = 'flex';
+  for (let i = 0; i < 3; i++) {
+    const el = document.getElementById('cp' + i);
+    el.className = 'combo-paso';
+    el.textContent = `● ${arma.combo[i]}`;
+    if (i < paso) el.classList.add('hecho');
+    else if (i === paso) el.classList.add('activo');
+  }
+  clearTimeout(window._comboUITimer);
+  window._comboUITimer = setTimeout(() => { disp.style.display = 'none'; }, 2000);
+}
+
+// ─── DEFINICIÓN DE ENEMIGOS ───────────────────────────────────────────────────
+const DEFS = {
+  guardia:    {w:38,h:58,vel:1.3, rango:380,rAtk:52, dano:1, cdAtk:80,  col:'#8b1111',colOjo:'#ff3333',xp:20, oro:8,  ia:'melee',   desc:'Guardia'},
+  coloso:     {w:64,h:78,vel:.7,  rango:300,rAtk:72, dano:3, cdAtk:130, col:'#3a3a3a',colOjo:'#ff0000',xp:50, oro:20, ia:'melee',   desc:'Coloso'},
+  arquero:    {w:34,h:54,vel:1.1, rango:520,rAtk:420,dano:1, cdAtk:140, col:'#2a4a1a',colOjo:'#88ff00',xp:30, oro:12, ia:'arquero', desc:'Arquero'},
+  volador:    {w:44,h:40,vel:2,   rango:420,rAtk:48, dano:1, cdAtk:70,  col:'#1a2a4a',colOjo:'#44aaff',xp:35, oro:14, ia:'volador', desc:'Demonio Alado'},
+  envenenador:{w:38,h:56,vel:1,   rango:400,rAtk:300,dano:1, cdAtk:120, col:'#1a3a1a',colOjo:'#44ff44',xp:40, oro:16, ia:'proyectil',colProj:'#44ff44',desc:'Venenoso'},
+  fantasma:   {w:36,h:60,vel:1.5, rango:450,rAtk:46, dano:2, cdAtk:90,  col:'#2a0a4a',colOjo:'#cc88ff',xp:45, oro:18, ia:'fantasma',desc:'Espíritu'},
+  berserk_o:  {w:42,h:62,vel:2.2, rango:350,rAtk:55, dano:2, cdAtk:60,  col:'#3a1100',colOjo:'#ff4400',xp:55, oro:22, ia:'berserker',desc:'Berserker Oscuro'},
+  invocador:  {w:40,h:60,vel:.8,  rango:500,rAtk:350,dano:1, cdAtk:300, col:'#3a2a00',colOjo:'#ffcc00',xp:60, oro:25, ia:'invocador',desc:'Invocador'},
+  explosivo:  {w:46,h:58,vel:2.5, rango:300,rAtk:64, dano:4, cdAtk:9999,col:'#4a1a00',colOjo:'#ff8800',xp:35, oro:15, ia:'explosivo',desc:'Suicida'},
+  sombra:     {w:36,h:56,vel:1.8, rango:600,rAtk:50, dano:2, cdAtk:100, col:'#0a0a0a',colOjo:'#8800cc',xp:50, oro:20, ia:'sombra',  desc:'Asesino Sombra'},
+  escudo:     {w:44,h:62,vel:1,   rango:350,rAtk:55, dano:2, cdAtk:100, col:'#2a2a4a',colOjo:'#4444ff',xp:45, oro:18, ia:'escudo',  desc:'Escudero'},
+  mago:       {w:38,h:58,vel:.9,  rango:480,rAtk:380,dano:2, cdAtk:110, col:'#3a003a',colOjo:'#ff88ff',xp:48, oro:20, ia:'mago',    desc:'Apóstol Mago'},
+  bestia:     {w:52,h:52,vel:2.8, rango:320,rAtk:58, dano:2, cdAtk:75,  col:'#2a1a00',colOjo:'#ffaa00',xp:40, oro:16, ia:'bestia',  desc:'Bestia'},
+  revividor:  {w:40,h:60,vel:.9,  rango:500,rAtk:380,dano:1, cdAtk:250, col:'#1a2a00',colOjo:'#88ff00',xp:55, oro:22, ia:'revividor',desc:'Necrónoma'},
+  grunbeld:   {w:90,h:100,vel:1.2,rango:9999,rAtk:90,dano:3, cdAtk:100, col:'#1a3a00',colOjo:'#ff4400',xp:300,oro:120,ia:'boss_grunbeld',desc:'GRUNBELD'},
+  femto:      {w:74,h:84,vel:2,   rango:9999,rAtk:100,dano:2,cdAtk:80,  col:'#1a0034',colOjo:'#cc00ff',xp:500,oro:200,ia:'boss_femto',desc:'FEMTO'},
+};
+
+function crearEnemigos(lista) {
+  return lista.map(e => ({
+    ...e,
+    vivo:true, vx:0, vy:0, grounded:false,
+    hp: e.hp, maxHp: e.hp,
+    cdAtk:0, iF:0, facing:-1,
+    stT:0,   // stunTimer
+    phT:0,   // phaseTimer
+    fase:1,
+    comboH:0,
+    alpha:1,
+    teleT:0,
+    escudoActivo:true,
+    kbx:0, kby:0,
+  }));
+}
+
+// ─── DEFINICIÓN DE NIVELES ────────────────────────────────────────────────────
+function hacerNivel(i) {
+  const D = [
+    {
+      nom:'LAS RUINAS DEL ECLIPSE', sub:'¿QUÉ SECRETOS GUARDAS, POLVO ANTIGUO?',
+      mundo:{w:2400,h:576}, bg:{c:'#0e0408',s:'#1a0e00'}, esBoss:false,
+      plats:[
+        {x:0,y:498,w:2400,h:78},
+        {x:260,y:378,w:200,h:18},{x:540,y:278,w:160,h:18},
+        {x:800,y:368,w:220,h:18},{x:1060,y:218,w:160,h:18},
+        {x:1320,y:318,w:200,h:18},{x:1580,y:218,w:180,h:18},
+        {x:1840,y:378,w:220,h:18},{x:2100,y:268,w:180,h:18},
+      ],
+      pinchos:[{x:420,y:480,w:120,h:18},{x:700,y:480,w:100,h:18}],
+      platM:[{x:650,y:320,w:160,h:18,minX:500,maxX:820,vel:1.7,dir:1}],
+      enems:[
+        {x:680,y:310,tipo:'guardia',hp:12},
+        {x:1040,y:158,tipo:'guardia',hp:12},
+        {x:1200,y:258,tipo:'arquero',hp:8},
+        {x:1600,y:158,tipo:'sombra',hp:14},
+        {x:1880,y:318,tipo:'guardia',hp:12},
+        {x:2120,y:208,tipo:'escudo',hp:16},
+      ],
+      recog:[{x:560,y:228,tipo:'alma'},{x:1080,y:168,tipo:'salud'},{x:1900,y:158,tipo:'oro'}],
+      npcs:[{x:400,y:440,nom:'SOLDADO MORIBUNDO',ico:'🧍',
+        dialogo:'Huye... el eclipse ya comenzó. No hay esperanza para quienes llevan la Marca.',
+        opciones:[{txt:'Gracias'},{txt:'¿Dónde ir?',fn:()=>notif('→ AVANZA AL ESTE')}]}],
+      secretos:[{x:2200,y:200,tipo:'pared_falsa',xDestino:2300,yDestino:158,contenido:'espada_maldita'}],
+      exitX:2360,
+    },
+    {
+      nom:'EL BOSQUE MALDITO', sub:'LAS SOMBRAS TIENEN OJOS AQUÍ.',
+      mundo:{w:2600,h:576}, bg:{c:'#040d07',s:'#091400'}, esBoss:false,
+      plats:[
+        {x:0,y:498,w:2600,h:78},
+        {x:200,y:388,w:180,h:18},{x:460,y:298,w:140,h:18},
+        {x:720,y:408,w:200,h:18},{x:980,y:288,w:160,h:18},
+        {x:1240,y:208,w:140,h:18},{x:1500,y:338,w:200,h:18},
+        {x:1760,y:258,w:180,h:18},{x:2020,y:388,w:200,h:18},
+        {x:2280,y:268,w:180,h:18},
+      ],
+      pinchos:[{x:340,y:480,w:120,h:18},{x:850,y:480,w:100,h:18},{x:1640,y:480,w:90,h:18}],
+      platM:[
+        {x:850,y:338,w:140,h:18,minX:720,maxX:980,vel:2.0,dir:1},
+        {x:1370,y:248,w:140,h:18,minX:1240,maxX:1500,vel:2.4,dir:-1},
+      ],
+      enems:[
+        {x:480,y:238,tipo:'volador',hp:10},{x:760,y:348,tipo:'guardia',hp:14},
+        {x:1000,y:228,tipo:'fantasma',hp:14},{x:1260,y:148,tipo:'arquero',hp:10},
+        {x:1520,y:278,tipo:'envenenador',hp:12},{x:1800,y:198,tipo:'sombra',hp:16},
+        {x:2060,y:328,tipo:'mago',hp:14},{x:2300,y:208,tipo:'bestia',hp:20},
+      ],
+      recog:[{x:740,y:358,tipo:'alma'},{x:1020,y:238,tipo:'salud'},{x:1280,y:158,tipo:'alma'},{x:2100,y:328,tipo:'oro'}],
+      npcs:[{x:1100,y:440,nom:'MERCADER ERRANTE',ico:'💰',
+        dialogo:'Mercancía a cambio de oro. El bosque tiene precio para todo...',
+        opciones:[{txt:'Ver tienda',fn:()=>mostrarPantalla(ST.TIENDA)},{txt:'Adiós'}]}],
+      secretos:[{x:550,y:248,tipo:'pared_falsa',xDestino:620,yDestino:188,contenido:'salud'}],
+      exitX:2560,
+    },
+    {
+      nom:'EL CASTILLO DE LA MARCA', sub:'CONSTRUIDO SOBRE HUESOS DE INOCENTES.',
+      mundo:{w:2800,h:576}, bg:{c:'#06060f',s:'#0c0818'}, esBoss:false,
+      plats:[
+        {x:0,y:498,w:2800,h:78},
+        {x:240,y:368,w:200,h:18},{x:520,y:448,w:150,h:18},
+        {x:780,y:288,w:180,h:18},{x:1040,y:388,w:200,h:18},
+        {x:1320,y:228,w:160,h:18},{x:1580,y:368,w:200,h:18},
+        {x:1860,y:258,w:160,h:18},{x:2120,y:408,w:180,h:18},
+        {x:2380,y:298,w:160,h:18},{x:2600,y:388,w:180,h:18},
+      ],
+      pinchos:[
+        {x:380,y:480,w:130,h:18},{x:920,y:480,w:120,h:18},
+        {x:1440,y:480,w:110,h:18},{x:1720,y:480,w:110,h:18},
+      ],
+      platM:[
+        {x:660,y:328,w:160,h:18,minX:520,maxX:800,vel:2.3,dir:1},
+        {x:1200,y:278,w:140,h:18,minX:1040,maxX:1360,vel:2.7,dir:-1},
+        {x:1740,y:308,w:140,h:18,minX:1580,maxX:1900,vel:2.9,dir:1},
+      ],
+      enems:[
+        {x:480,y:308,tipo:'coloso',hp:30},{x:800,y:228,tipo:'arquero',hp:12},
+        {x:1080,y:328,tipo:'berserk_o',hp:20},{x:1360,y:168,tipo:'invocador',hp:18},
+        {x:1620,y:308,tipo:'explosivo',hp:8},{x:1900,y:198,tipo:'coloso',hp:28},
+        {x:2160,y:348,tipo:'berserk_o',hp:22},{x:2400,y:238,tipo:'revividor',hp:20},
+        {x:2640,y:328,tipo:'escudo',hp:22},
+      ],
+      recog:[{x:800,y:238,tipo:'salud'},{x:1380,y:178,tipo:'alma'},{x:1920,y:208,tipo:'salud'},{x:2420,y:178,tipo:'oro'}],
+      npcs:[{x:2000,y:440,nom:'ESPECTRO DE SOLDADO',ico:'👻',
+        dialogo:'Una vez fui de la Brigada del Halcón... ya no soy nada. Griffith nos traicionó a todos.',
+        opciones:[{txt:'Descansa en paz'},{txt:'¿Qué sigue?',fn:()=>mostraFrase('griffith')}]}],
+      secretos:[{x:1500,y:308,tipo:'pared_falsa',xDestino:1590,yDestino:248,contenido:'gran_martillo'}],
+      exitX:2760,
+    },
+    {
+      nom:'LA CATEDRAL CAÍDA', sub:'EL GRAN CABALLERO DE HIERRO AGUARDA.',
+      mundo:{w:1700,h:576}, bg:{c:'#06000a',s:'#0e000e'}, esBoss:true,
+      nomBoss:'GRUNBELD — EL GRAN CABALLERO DE HIERRO',
+      plats:[
+        {x:0,y:498,w:1700,h:78},
+        {x:150,y:368,w:200,h:18},{x:620,y:288,w:200,h:18},
+        {x:1100,y:368,w:200,h:18},{x:380,y:208,w:160,h:18},
+        {x:860,y:208,w:160,h:18},
+      ],
+      pinchos:[],
+      platM:[{x:500,y:338,w:160,h:18,minX:350,maxX:680,vel:2.0,dir:1}],
+      enems:[
+        {x:400,y:208,tipo:'guardia',hp:14},{x:1050,y:208,tipo:'guardia',hp:14},
+        {x:800,y:200,tipo:'grunbeld',hp:220},
+      ],
+      recog:[{x:170,y:318,tipo:'salud'},{x:1280,y:318,tipo:'salud'},{x:800,y:158,tipo:'alma'},{x:500,y:158,tipo:'oro'}],
+      npcs:[{x:50,y:440,nom:'HERRERO OSCURO',ico:'⚒',
+        dialogo:'Puedo forjar armas con los restos de los apóstoles. Si tienes oro, tenemos trato.',
+        opciones:[{txt:'Ver tienda',fn:()=>mostrarPantalla(ST.TIENDA)},{txt:'No gracias'}]}],
+      secretos:[],
+      exitX:1660,
+    },
+    {
+      nom:'EL ECLIPSE FINAL', sub:'EL FIN DE TODO LO QUE FUISTE.',
+      mundo:{w:1500,h:576}, bg:{c:'#000010',s:'#08000a'}, esBoss:true,
+      nomBoss:'FEMTO — ÁNGEL DE LAS TINIEBLAS',
+      plats:[
+        {x:0,y:498,w:1500,h:78},
+        {x:140,y:368,w:200,h:18},{x:600,y:278,w:200,h:18},
+        {x:1060,y:368,w:200,h:18},{x:380,y:198,w:160,h:18},
+        {x:860,y:198,w:160,h:18},
+      ],
+      pinchos:[], platM:[],
+      enems:[{x:750,y:190,tipo:'femto',hp:300}],
+      recog:[{x:400,y:148,tipo:'salud'},{x:950,y:148,tipo:'salud'},{x:750,y:428,tipo:'alma'},{x:200,y:318,tipo:'oro'}],
+      npcs:[{x:100,y:440,nom:'PUCK',ico:'🧚',
+        dialogo:'Guts... ¿estás bien? Pareces más oscuro de lo normal. No dejes que la Armadura Berserker te consuma.',
+        opciones:[{txt:'Siempre adelante'},{txt:'¿Qué es la Armadura?',fn:()=>mostraFrase('guts')}]}],
+      secretos:[],
+      exitX:1460,
+    },
+  ];
+  // Devuelve copia profunda para evitar mutación del estado original
+  return JSON.parse(JSON.stringify(D[i]));
+}
+
+const NUM_NIVS = 5;
+let nivelActual = 0;
+let datosNivel = null;
+let muertesTotal = 0, bajasTotal = 0;
+let tiempoNiv = 0;
+let oroNivel = 0;
+
+// ─── JUGADOR ──────────────────────────────────────────────────────────────────
+function crearJugador(x, y) {
+  return {
+    x, y,
+    w: 32, h: 56,
+    vx: 0, vy: 0,
+    grounded: false,
+    coyote: 0,          // Coyote time: frames en los que se puede saltar tras caer
+    saltoPend: false,   // Jump buffer: salto registrado antes de tocar el suelo
+    timerSaltoPend: 0,
+    tieneDoble: habsAprendidas.has('doble_salto'),
+    dobleUsado: false,
+    facing: 1,          // 1=derecha, -1=izquierda
+    hp: 5 + (habsAprendidas.has('resistencia') ? 3 : 0),
+    maxHp: 5 + (habsAprendidas.has('resistencia') ? 3 : 0),
+    alma: 100, maxAlma: 100,
+    stamina: 100, maxStamina: 100,
+    regenSt: 0.55,
+    staminaAg: false,   // bandera de stamina agotada
+    rabia: 0, maxRabia: 100, // barra de modo Berserker
+    atacando: false,
+    frameAtaque: 0,
+    cdAtaque: 0,
+    hitConf: false,     // CORRECCIÓN: unificado (era hitConf Y hitConfirmado en el original)
+    esquivando: false,
+    timerEsquiva: 0,
+    cdEsquiva: 0,
+    iF: 0,              // invencibilidad frames
+    furiaActiva: false,
+    timerFuria: 0,
+    cdHabEsp: 0,
+    cdConjuro: 0,
+    cdCurar: 0,
+    locura: 0,          // 0-100, genera efecto visual de corrupción
+    envenenado: false,
+    timerVeneno: 0,
+    tickVeneno: 0,
+    muroAlmas: false,
+    timerMuro: 0,
+    slowMo: false,
+    timerSlowMo: 0,
+    kbx: 0, kby: 0,     // knockback acumulado
+    muerto: false,
+    amuleto: consumiblesInv.amuleto > 0,
+    damoBonus: compras.mejora_dano || 0,
+  };
+}
+
+let jugador = crearJugador(80, 420);
+
+// ─── CARGA DE NIVEL ───────────────────────────────────────────────────────────
+function cargarNivel(idx) {
+  nivelActual = idx;
+  datosNivel = hacerNivel(idx);
+
+  // Limpiar arrays globales
+  PARTS.length = 0;
+  PROJS.length = 0;
+  CUERVOS.length = 0;
+
+  // Marcar plataformas móviles
+  datosNivel.platM.forEach(p => { p.moving = true; });
+
+  // Crear instancias de enemigos
+  datosNivel.enems = crearEnemigos(datosNivel.enems);
+
+  // Crear jugador encima de la primera plataforma
+  jugador = crearJugador(80, datosNivel.plats[0].y - 60);
+
+  // Resetear variables de combate
+  comboPaso = -1;
+  comboTimer = 0;
+  tiempoNiv = 0;
+  camX = 0;
+  camY = 0;
+
+  // Actualizar HUD
+  document.getElementById('nv-hud-nom').textContent = datosNivel.nom;
+
+  // Boss bar
+  const wb = document.getElementById('wrap-boss');
+  if (datosNivel.esBoss) {
+    wb.style.display = 'flex';
+    document.getElementById('boss-nom').textContent = datosNivel.nomBoss ?? '???';
+    document.getElementById('boss-fase').textContent = '';
+  } else {
+    wb.style.display = 'none';
+  }
+
+  flashNivel(datosNivel.nom, datosNivel.sub);
+
+  // NPC automático aleatorio al inicio
+  if (datosNivel.npcs && datosNivel.npcs.length > 0 && Math.random() < 0.45) {
+    setTimeout(() => {
+      const n = datosNivel.npcs[0];
+      mostrarNPC(n.nom, n.dialogo, n.opciones);
+    }, 3200);
+  }
+
+  setTimeout(() => mostraFrase('guts'), 1800);
+  if (datosNivel.esBoss) {
+    setTimeout(() => { SND.boss(); mostraFrase('apostol'); }, 2200);
+  }
+
+  guardar();
+}
+
+// ─── FÍSICA ───────────────────────────────────────────────────────────────────
+const GRAV = 0.52;
+const VYMAX = 16;
+
+function apGrav(e, dt) {
+  e.vy = Math.min(e.vy + GRAV * dt, VYMAX);
+}
+
+// Resolución de colisión con plataformas (solo desde arriba y abajo)
+function resPlatf(e, plats) {
+  e.grounded = false;
+  const pw = e.w ?? 32;
+  const ph = e.h ?? 56;
+  for (const p of plats) {
+    if (e.x + pw > p.x && e.x < p.x + p.w) {
+      const b  = e.y + ph;
+      const pb = b - e.vy;
+      // Colisión desde arriba
+      if (pb <= p.y + 5 && b >= p.y) {
+        e.y = p.y - ph;
+        e.vy = 0;
+        e.grounded = true;
+      }
+      // Colisión desde abajo (techo)
+      if (e.y < p.y + p.h && e.y + ph > p.y + p.h && e.vy < 0) {
+        e.y = p.y + p.h;
+        e.vy = 0;
+      }
+    }
+  }
+}
+
+function tocaPincho(e, pinchos) {
+  const pw = e.w ?? 32;
+  const ph = e.h ?? 56;
+  for (const s of pinchos) {
+    if (e.x + pw > s.x && e.x < s.x + s.w && e.y + ph > s.y && e.y + ph - e.vy <= s.y + 5) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// ─── DAÑO AL JUGADOR ─────────────────────────────────────────────────────────
+function danoJ(qty, sx, sy, tipo = 'normal') {
+  if (jugador.iF > 0 || jugador.muerto) return;
+
+  // El muro de almas absorbe proyectiles
+  if (jugador.muroAlmas && tipo !== 'veneno') {
+    spawnP(jugador.x + 16, jugador.y + 28, 8, {cols:['#4488ff','#fff'], sz:4, vida:18});
+    return;
+  }
+
+  // El bloqueo absorbe daño
+  if (bloqueando && tipo !== 'veneno') {
+    SND.parry();
+    spawnP(jugador.x + 16, jugador.y + 28, 8, {cols:['#888','#fff'], sz:4});
+    return;
+  }
+
+  // Habilidad absorber: 20% chance de reducir daño
+  if (habsAprendidas.has('absorber') && Math.random() < 0.2) {
+    qty = Math.max(1, qty >> 1);
+  }
+
+  jugador.hp -= qty;
+  jugador.iF = 60;
+  flashDano();
+  shake(qty * 3);
+
+  // Knockback en dirección opuesta al atacante
+  const dir = jugador.x + 16 > sx ? 1 : -1;
+  jugador.kbx = dir * 3.5;
+  jugador.kby = -2.5;
+
+  // La locura sube con cada golpe recibido
+  jugador.locura = Math.min(100, jugador.locura + qty * 8);
+
+  // Veneno
+  if (tipo === 'veneno' && !jugador.envenenado) {
+    jugador.envenenado = true;
+    jugador.timerVeneno = 300;
+    jugador.tickVeneno = 0;
+  }
+
+  // Muerte
+  if (jugador.hp <= 0 && !jugador.muerto) {
+    if (jugador.amuleto) {
+      jugador.hp = 1;
+      jugador.amuleto = false;
+      consumiblesInv.amuleto = 0;
+      notif('✦ AMULETO DE LA MARCA TE SALVA');
+      SND.curar();
+      return;
+    }
+    jugador.muerto = true;
+    muertesTotal++;
+    SND.morir();
+    mostraFrase('muerte');
+    spawnP(jugador.x + 16, jugador.y + 28, 55, {vel:6, vida:65, cols:['#cc0000','#880000','#ff4400'], sz:5});
+    setTimeout(() => mostrarPantalla(ST.MUERTO), 1700);
+  }
+}
+
+// ─── UPDATE PRINCIPAL ─────────────────────────────────────────────────────────
+function update(dt) {
+  if (estado !== ST.JUGA) return;
+  if (!datosNivel) return; // CORRECCIÓN: guard
+
+  tiempoNiv += dt;
+
+  // Hitstop: congela el juego
+  if (hitstopTimer > 0) {
+    hitstopTimer -= dt;
+    return;
+  }
+
+  const slowF = jugador.slowMo ? 0.25 : 1;
+  const lvl = datosNivel;
+  const allP = [...lvl.plats, ...lvl.platM]; // plataformas unidas para colisión
+
+  actualizaShake();
+  actualizaClima(dt);
+  updFlashes(dt);
+
+  // Plataformas móviles
+  for (const mp of lvl.platM) {
+    mp.x += mp.vel * mp.dir * dt;
+    if (mp.x <= mp.minX) mp.dir = 1;
+    if (mp.x >= mp.maxX) mp.dir = -1;
+  }
+
+  // SlowMo (esquiva perfecta)
+  if (jugador.slowMo) {
+    jugador.timerSlowMo -= dt;
+    if (jugador.timerSlowMo <= 0) jugador.slowMo = false;
+  }
+
+  // ── Locura / Corrupción ──
+  if (jugador.furiaActiva) {
+    jugador.locura = Math.min(100, jugador.locura + 0.08 * dt);
+    if (jugador.locura > 80 && Math.random() < 0.003) {
+      danoJ(1, jugador.x, jugador.y); // HP drena si locura máxima
+    }
+  } else {
+    jugador.locura = Math.max(0, jugador.locura - 0.04 * dt);
+  }
+
+  // Efecto visual de locura
+  const locEl = document.getElementById('flash-locura');
+  if (jugador.locura > 60) {
+    const a = ((jugador.locura - 60) / 40) * 0.12;
+    locEl.style.display = 'block';
+    locEl.style.background = `rgba(${20 + jugador.locura * 2},0,${jugador.locura * 2},${a})`;
+  } else {
+    locEl.style.display = 'none';
+  }
+
+  // Rabia (decae naturalmente)
+  jugador.rabia = Math.max(0, jugador.rabia - 0.03 * dt);
+
+  // ── JUGADOR ──
+  if (!jugador.muerto) {
+    const VEL = 5.4 * (jugador.furiaActiva ? 1.35 : 1);
+    const SALTO = -14.8;
+    const arma = ARMAS_DEF[armaActiva];
+
+    // Reducir cooldowns
+    jugador.cdAtaque   = Math.max(0, jugador.cdAtaque   - dt);
+    jugador.cdEsquiva  = Math.max(0, jugador.cdEsquiva  - dt);
+    jugador.cdConjuro  = Math.max(0, jugador.cdConjuro  - dt);
+    jugador.cdCurar    = Math.max(0, jugador.cdCurar    - dt);
+    jugador.cdHabEsp   = Math.max(0, jugador.cdHabEsp   - dt);
+    jugador.iF         = Math.max(0, jugador.iF         - dt);
+    parryCooldown      = Math.max(0, parryCooldown       - dt);
+
+    // Regenerar stamina
+    if (!jugador.staminaAg) {
+      jugador.stamina = Math.min(jugador.stamina + jugador.regenSt * dt, jugador.maxStamina);
+    } else {
+      jugador.stamina = Math.min(jugador.stamina + jugador.regenSt * 0.35 * dt, jugador.maxStamina);
+      if (jugador.stamina >= jugador.maxStamina * 0.35) jugador.staminaAg = false;
+    }
+
+    // Veneno activo
+    if (jugador.envenenado) {
+      jugador.timerVeneno -= dt;
+      jugador.tickVeneno  -= dt;
+      if (jugador.tickVeneno <= 0) {
+        jugador.tickVeneno = 60;
+        if (jugador.hp > 1) {
+          jugador.hp--;
+          spawnP(jugador.x + 16, jugador.y + 28, 4, {cols:['#44ff44'], sz:3, sub:1});
+        }
+      }
+      if (jugador.timerVeneno <= 0) jugador.envenenado = false;
+    }
+
+    // ── Movimiento horizontal ──
+    let mov = false;
+    if (!jugador.esquivando) {
+      if (abajo('a','A','ArrowLeft'))  { jugador.vx = -VEL; jugador.facing = -1; mov = true; }
+      if (abajo('d','D','ArrowRight')) { jugador.vx =  VEL; jugador.facing =  1; mov = true; }
+      if (!mov) jugador.vx *= 0.7;
+    }
+
+    // ── Coyote time ──
+    if (jugador.grounded) {
+      jugador.coyote = 8;
+      jugador.dobleUsado = false;
+      atacandoAereo = false;
+    } else {
+      jugador.coyote = Math.max(0, jugador.coyote - dt);
+    }
+
+    // ── Jump buffer ──
+    if (pres('w','W','ArrowUp',' ')) {
+      jugador.saltoPend = true;
+      jugador.timerSaltoPend = 14;
+    }
+    jugador.timerSaltoPend = Math.max(0, jugador.timerSaltoPend - dt);
+    if (jugador.timerSaltoPend <= 0) jugador.saltoPend = false;
+
+    // ── Salto ──
+    if (jugador.saltoPend) {
+      if (jugador.coyote > 0) {
+        jugador.vy = SALTO;
+        jugador.coyote = 0;
+        jugador.saltoPend = false;
+        SND.salto();
+        spawnP(jugador.x + 16, jugador.y + jugador.h, 6, {vel:2, vida:18, cols:['#443322'], sz:3, gr:0.15});
+      } else if ((jugador.tieneDoble || habsAprendidas.has('doble_salto')) && !jugador.dobleUsado) {
+        jugador.vy = SALTO * 0.82;
+        jugador.dobleUsado = true;
+        jugador.saltoPend = false;
+        SND.dobleJump();
+        spawnP(jugador.x + 16, jugador.y + jugador.h / 2, 18, {vel:4, vida:24, cols:['#cc4400','#ff8800','#ffcc00'], sz:4});
+      }
+    }
+    // Variable jump height (mantener W sube más)
+    if (abajo('w','W','ArrowUp',' ') && jugador.vy < -5) jugador.vy -= 0.55 * slowF;
+
+    // ── Ataque con click izquierdo ──
+    const clickNuevo = clickIzq && !clickIzqPrev;
+    if (clickNuevo && estado === ST.JUGA && !jugador.muerto) {
+      if (cargando) {
+        // Soltar ataque cargado
+        jugador.atacando = true;
+        jugador.frameAtaque = 0;
+        jugador.hitConf = false;
+        jugador.cdAtaque = arma.vel * 1.8;
+        SND.golpeCarg();
+        jugador.stamina -= 20;
+        cargando = false;
+        timerCarga = 0;
+      } else {
+        iniciaAtaque();
+      }
+    }
+
+    // Ataque cargado: sostener click en tierra
+    if (clickIzq && jugador.grounded && !jugador.atacando && jugador.cdAtaque <= 0) {
+      timerCarga += dt;
+      if (timerCarga > 45) cargando = true;
+    } else if (!clickIzq) {
+      timerCarga = 0;
+      cargando = false;
+    }
+
+    // ── Click derecho: parry / bloqueo ──
+    bloqueando = clickDer && !jugador.atacando;
+    if (clickDer && parryCooldown <= 0 && !bloqueando) {
+      parryActivo = true;
+      parryTimer = 12;
+      parryCooldown = 60;
+    }
+    if (parryActivo) {
+      parryTimer -= dt;
+      if (parryTimer <= 0) parryActivo = false;
+    }
+
+    // ── Esquiva con Shift ──
+    if (pres('Shift') && jugador.cdEsquiva <= 0 && jugador.stamina >= 28 && !jugador.esquivando) {
+      jugador.esquivando = true;
+      jugador.timerEsquiva = 13;
+      jugador.vx = jugador.facing * 15;
+      jugador.iF = 20;
+      jugador.cdEsquiva = 38;
+      jugador.stamina -= 28;
+      if (jugador.stamina <= 0) jugador.staminaAg = true;
+      SND.esquiva();
+      spawnP(jugador.x + 16, jugador.y + 28, 12, {vel:3, ang:Math.PI + (jugador.facing > 0 ? 0 : Math.PI), spr:.8, vida:20, cols:['#cc3300','#ff6600'], sz:3, gr:.1});
+      // Esquiva perfecta: activa SlowMo si había peligro inminente
+      if (habsAprendidas.has('esquiva_perf')) {
+        const peligro = lvl.enems.some(e => e.vivo && Math.hypot(jugador.x - e.x, jugador.y - e.y) < 90 && e.cdAtk < 15);
+        if (peligro) {
+          jugador.slowMo = true;
+          jugador.timerSlowMo = 80;
+          notif('⚡ ESQUIVA PERFECTA');
+        }
+      }
+    }
+    if (jugador.esquivando) {
+      jugador.timerEsquiva -= dt;
+      if (jugador.timerEsquiva <= 0) jugador.esquivando = false;
+    }
+
+    // Avanzar animación de ataque
+    if (jugador.atacando) {
+      jugador.frameAtaque += 0.32 * dt;
+      if (jugador.frameAtaque > 5) {
+        jugador.atacando = false;
+        if (jugador.grounded) atacandoAereo = false;
+      }
+    }
+
+    // Combo timer decae
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) comboPaso = -1;
+    }
+
+    // ── Q — Conjuro ──
+    if (pres('q','Q') && jugador.alma >= 30 && jugador.cdConjuro <= 0) {
+      jugador.alma -= 30;
+      jugador.cdConjuro = 55;
+      SND.conjuro();
+      const dir = jugador.facing;
+      if (habsAprendidas.has('conjuro_tri')) {
+        for (let a = -0.3; a <= 0.3; a += 0.3) {
+          const ang = a + (dir > 0 ? 0 : Math.PI);
+          spawnProj(
+            jugador.x + (dir > 0 ? jugador.w : 0), jugador.y + 20,
+            Math.cos(ang) * 8, Math.sin(ang) * 8,
+            false, habsAprendidas.has('explosion') ? 5 : 3, 70, 12, '#ff8800', 'conjuro'
+          );
+        }
+      } else {
+        spawnProj(
+          jugador.x + (dir > 0 ? jugador.w : 0), jugador.y + 20,
+          dir * 8, -0.5,
+          false, habsAprendidas.has('explosion') ? 5 : 3, 70, 12, '#ff8800', 'conjuro'
+        );
+      }
+      spawnP(jugador.x + 16, jugador.y + 20, 16, {vel:5, vida:28, cols:['#ff8800','#ffcc00','#ff4400'], sz:5, spr:.7, ang:jugador.facing > 0 ? 0 : Math.PI, gr:.08});
+    }
+
+    // ── R — Curar ──
+    if (pres('r','R') && jugador.alma >= 50 && jugador.hp < jugador.maxHp && jugador.cdCurar <= 0) {
+      jugador.alma -= 50;
+      jugador.hp = Math.min(jugador.hp + 2, jugador.maxHp);
+      jugador.cdCurar = 90;
+      SND.curar();
+      spawnP(jugador.x + 16, jugador.y + 28, 18, {vel:2, vida:38, cols:['#ff2244','#ff6688'], sz:4, sub:2, gr:-0.04});
+    }
+
+    // Consumibles rápidos
+    if (pres('1') && consumiblesInv.pocion_hp > 0) {
+      consumiblesInv.pocion_hp--;
+      jugador.hp = Math.min(jugador.hp + 3, jugador.maxHp);
+      SND.curar();
+      notif('🧪 POCIÓN USADA');
+    }
+    if (pres('2') && consumiblesInv.pocion_alma > 0) {
+      consumiblesInv.pocion_alma--;
+      jugador.alma = Math.min(jugador.alma + 50, jugador.maxAlma);
+      SND.conjuro();
+      notif('💧 ESENCIA USADA');
+    }
+
+    // ── E — Modo Berserker ──
+    if (pres('e','E') && jugador.alma >= 70 && !jugador.furiaActiva) {
+      jugador.furiaActiva = true;
+      jugador.timerFuria = habsAprendidas.has('berserk_ext') ? 900 : 480;
+      jugador.alma -= 70;
+      SND.furia();
+      mostraFrase('zodd');
+      spawnP(jugador.x + 16, jugador.y + 28, 45, {vel:6, vida:55, cols:['#ff4400','#ff8800','#ffff00'], sz:5});
+      document.getElementById('hud-furia').style.display = 'block';
+    }
+    if (jugador.furiaActiva) {
+      jugador.timerFuria -= dt;
+      if (Math.random() < 0.35) {
+        spawnP(jugador.x + Math.random() * jugador.w, jugador.y + Math.random() * jugador.h, 1,
+          {vel:1.5, vida:22, cols:['#ff4400','#ff8800'], sz:3, sub:1.5, gr:-0.02});
+      }
+      if (jugador.timerFuria <= 0) {
+        jugador.furiaActiva = false;
+        document.getElementById('hud-furia').style.display = 'none';
+      }
+    }
+
+    // ── F — Habilidad especial ──
+    if (pres('f','F') && jugador.cdHabEsp <= 0 && jugador.alma >= 40) activarHabEsp();
+
+    // Muro de almas decae
+    if (jugador.muroAlmas) {
+      jugador.timerMuro -= dt;
+      if (jugador.timerMuro <= 0) jugador.muroAlmas = false;
+    }
+
+    // ── Interacción con NPCs ──
+    for (const npc of (lvl.npcs ?? [])) {
+      if (Math.abs(jugador.x - npc.x) < 50 && Math.abs(jugador.y - npc.y) < 60) {
+        if (pres('Enter','x','X') && document.getElementById('npc-dialogo').style.display === 'none') {
+          mostrarNPC(npc.nom, npc.dialogo, npc.opciones);
+        }
+      }
+    }
+
+    // ── Secretos / paredes falsas ──
+    for (const sec of (lvl.secretos ?? [])) {
+      if (!sec.descubierto && Math.abs(jugador.x - sec.x) < 40 && Math.abs(jugador.y - sec.y) < 50) {
+        sec.descubierto = true;
+        SND.secreto();
+        mostraFrase('secreto');
+        notif('✦ SECRETO DESCUBIERTO');
+        jugador.x = sec.xDestino;
+        jugador.y = sec.yDestino;
+        if (sec.contenido && sec.contenido in ARMAS_DEF) {
+          armasDesbloqueadas.add(sec.contenido);
+          notif(`✦ ARMA SECRETA: ${ARMAS_DEF[sec.contenido].nom}`);
+        } else if (sec.contenido === 'salud') {
+          jugador.hp = Math.min(jugador.hp + 3, jugador.maxHp);
+        }
+        spawnP(jugador.x + 16, jugador.y + 28, 30, {vel:4, vida:40, cols:['#ffcc00','#ffffff'], sz:4});
+      }
+    }
+
+    // ── Cambiar arma con teclas numéricas (3-7) ──
+    const armasList = ['dragonslayer','espada_rapida','espada_maldita','espada_fuego','gran_martillo'];
+    for (let ai = 0; ai < armasList.length; ai++) {
+      if (pres(String(ai + 3)) && armasDesbloqueadas.has(armasList[ai])) {
+        armaActiva = armasList[ai];
+        document.getElementById('icono-arma').textContent = ARMAS_DEF[armaActiva].ico;
+        document.getElementById('nombre-arma').textContent = ARMAS_DEF[armaActiva].nom;
+        notif(`EQUIPADA: ${ARMAS_DEF[armaActiva].nom}`);
+      }
+    }
+
+    // ── Física jugador ──
+    apGrav(jugador, slowF);
+    jugador.x += jugador.vx * slowF + jugador.kbx;
+    jugador.y += jugador.vy * slowF + jugador.kby;
+    jugador.kbx *= 0.58;
+    jugador.kby *= 0.58;
+    jugador.x = Math.max(0, Math.min(jugador.x, lvl.mundo.w - jugador.w));
+    resPlatf(jugador, allP);
+
+    // Daño por pinchos o caída al vacío
+    if (tocaPincho(jugador, lvl.pinchos)) danoJ(jugador.maxHp, jugador.x, jugador.y + 100);
+    if (jugador.y > lvl.mundo.h + 200) danoJ(jugador.maxHp, jugador.x, jugador.y + 100);
+
+  } // fin !jugador.muerto
+
+  // ── ENEMIGOS ──
+  for (const e of lvl.enems) {
+    if (!e.vivo) continue;
+    const def = DEFS[e.tipo] ?? DEFS.guardia;
+    const ew = e.w ?? def.w;
+    const eh = e.h ?? def.h;
+
+    e.iF   = Math.max(0, e.iF   - dt);
+    e.cdAtk = Math.max(0, e.cdAtk - dt);
+    e.stT  = Math.max(0, e.stT  - dt);
+    e.phT  = Math.max(0, e.phT  - dt);
+
+    const dx = jugador.x - e.x;
+    const dy = jugador.y - e.y;
+    const dist = Math.hypot(dx, dy);
+    e.facing = dx > 0 ? 1 : -1;
+    const dtE = dt * slowF;
+
+    // Aplicar knockback al enemigo
+    if (e.kbx) { e.x += e.kbx; e.kbx *= 0.7; if (Math.abs(e.kbx) < 0.1) e.kbx = 0; }
+
+    // Seleccionar IA
+    switch (def.ia) {
+      case 'melee':       iaMelee(e, def, dist, dx, dy, allP, dtE); break;
+      case 'arquero':     iaArquero(e, def, dist, dx, dy, allP, dtE); break;
+      case 'volador':     iaVolador(e, def, dist, dx, dy, dtE); break;
+      case 'proyectil':   iaProyectil(e, def, dist, dx, dy, allP, dtE); break;
+      case 'fantasma':    iaFantasma(e, def, dist, dx, dy, allP, dtE); break;
+      case 'berserker':   iaBerserker(e, def, dist, dx, dy, allP, dtE); break;
+      case 'invocador':   iaInvocador(e, def, dist, dx, dy, allP, dtE); break;
+      case 'explosivo':   iaExplosivo(e, def, dist, dx, dy, allP, dtE); break;
+      case 'sombra':      iaSombra(e, def, dist, dx, dy, allP, dtE); break;
+      case 'escudo':      iaEscudo(e, def, dist, dx, dy, allP, dtE); break;
+      case 'mago':        iaMago(e, def, dist, dx, dy, allP, dtE); break;
+      case 'bestia':      iaBestia(e, def, dist, dx, dy, allP, dtE); break;
+      case 'revividor':   iaRevividor(e, def, dist, dx, dy, allP, dtE); break;
+      case 'boss_grunbeld': iaBossG(e, def, dist, dx, dy, allP, dtE); break;
+      case 'boss_femto':    iaBossF(e, def, dist, dx, dy, dtE); break;
+    }
+
+    // ── El jugador golpea al enemigo ──
+    if (jugador.atacando && jugador.frameAtaque > 1.4 && jugador.frameAtaque < 4.6 && e.iF <= 0) {
+      const arma = ARMAS_DEF[armaActiva];
+      const alcance = atacandoAereo ? 60 : arma.alcance + (habsAprendidas.has('torbellino') ? 25 : 0);
+      const sx = jugador.x + (jugador.facing > 0 ? jugador.w : -alcance);
+
+      if (e.x + ew > sx && e.x < sx + alcance + jugador.w && Math.abs(jugador.y - e.y) < Math.max(jugador.h, eh) * 0.85 && !jugador.hitConf) {
+        // El escudo bloquea si el enemigo mira hacia el jugador
+        if (e.escudoActivo && e.tipo === 'escudo' && e.facing !== jugador.facing) {
+          SND.parry();
+          spawnP(e.x + ew / 2, e.y + eh / 2, 8, {cols:['#4444ff','#fff'], sz:4});
+        } else {
+          let dano = (jugador.furiaActiva ? 5 : arma.dano) + (jugador.damoBonus || 0);
+
+          // Golpe crítico
+          if (habsAprendidas.has('critico') && Math.random() < 0.15) dano *= 2;
+
+          // Ejecución instantánea
+          if (habsAprendidas.has('ejecucion') && e.hp / e.maxHp < 0.25) dano = e.hp;
+
+          // Aplastante: marea al enemigo en el 3er golpe del combo
+          if (comboPaso === 2 && habsAprendidas.has('aplastante')) { e.stT = 60; e.vx *= 0; }
+
+          // Efectos por tipo de arma
+          if (armaActiva === 'espada_maldita') { e.venenado = true; e.timerVen = 180; }
+          if (armaActiva === 'espada_fuego' || armaActiva === 'gran_martillo') {
+            spawnP(e.x + ew / 2, e.y + eh / 2, 10, {cols:['#ff4400','#ff8800'], sz:5, vel:3});
+          }
+
+          // Gran martillo: onda de choque en el 3er golpe
+          if (armaActiva === 'gran_martillo' && comboPaso === 2) {
+            for (const ot of lvl.enems) {
+              if (ot.vivo && Math.hypot(ot.x - e.x, ot.y - e.y) < 100) {
+                ot.hp -= dano;
+                ot.kbx = (ot.x > e.x ? 4 : -4);
+                if (ot.hp <= 0) matarE(ot);
+              }
+            }
+            shake(8);
+          }
+
+          e.hp -= dano;
+          e.iF = 18;
+          e.kbx = jugador.facing * 4; // knockback al enemigo
+
+          shake(dano > 3 ? 6 : 3);
+          if (dano > 3) triggerHitstop(3); // hitstop en golpes fuertes
+
+          const cols = ARMAS_DEF[armaActiva].cols;
+          spawnP(e.x + ew / 2, e.y + eh / 2, 14, {vel:4, ang:jugador.facing > 0 ? 0 : Math.PI, spr:1.3, vida:28, cols, sz:4});
+          SND.impacto();
+          jugador.rabia = Math.min(100, jugador.rabia + 10);
+
+          // hitConf evita impactar al mismo enemigo dos veces en el mismo swing
+          if (habsAprendidas.has('combo_ext') && comboPaso < 3) {
+            jugador.hitConf = false;
+          } else {
+            jugador.hitConf = true;
+          }
+
+          if (e.hp <= 0 && e.vivo) matarE(e);
+        }
+      }
+    }
+
+    // ── Parry perfecto ──
+    if (parryActivo && e.cdAtk <= 5 && e.cdAtk > 0 && dist < 80) {
+      e.cdAtk = def.cdAtk * 2;
+      e.hp -= 4;
+      e.iF = 50;
+      flashParry();
+      SND.parry();
+      spawnP(e.x + ew / 2, e.y + eh / 2, 20, {vel:5, cols:['#ffffff','#ffff00'], sz:5});
+      mostraFrase('parry');
+      notif('⚡ PARRY PERFECTO');
+      if (e.hp <= 0) matarE(e);
+    }
+  } // fin enemigos
+
+  // ── Proyectiles ──
+  updProjs(dt * slowF);
+
+  // ── Cuervos ──
+  updCuervos(dt);
+
+  // ── Partículas ──
+  updP(dt);
+
+  // ── Recogibles ──
+  for (const c of lvl.recog) {
+    if (c.recog) continue;
+    if (Math.hypot(jugador.x + 16 - c.x, jugador.y + 28 - c.y) < 38) {
+      c.recog = true;
+      SND.recoger();
+      if (c.tipo === 'salud') jugador.hp = Math.min(jugador.hp + 2, jugador.maxHp);
+      if (c.tipo === 'alma')  jugador.alma = Math.min(jugador.alma + 40, jugador.maxAlma);
+      if (c.tipo === 'oro') {
+        const g = 15 + nivelActual * 5;
+        oro += g;
+        oroNivel += g;
+        notif(`+${g} ORO`);
+      }
+      spawnP(c.x, c.y, 18, {vel:3, vida:32,
+        cols: c.tipo === 'salud' ? ['#ff2244','#ffaaaa'] : c.tipo === 'alma' ? ['#4488ff','#aaccff'] : ['#ffcc00','#ffaa00'],
+        sz:4, sub:2});
+    }
+  }
+
+  // ── Cámara ──
+  actualizaCam(jugador.x + jugador.w / 2, jugador.y + jugador.h / 2, lvl.mundo.w, lvl.mundo.h);
+
+  // ── Condición de paso de nivel ──
+  if (!jugador.muerto && jugador.x > lvl.exitX) {
+    const noMuertos = lvl.enems.some(e => e.vivo && !esBoss(e));
+    if (!noMuertos) {
+      nivelActual < NUM_NIVS - 1 ? terminarNivel() : victoria();
+    }
+  }
+
+  // ── Actualizar HUD ──
+  updHUD();
+  clickIzqPrev = clickIzq;
+}
+
+// ─── IA DE ENEMIGOS ───────────────────────────────────────────────────────────
+
+function iaMelee(e, def, dist, dx, dy, plats, dt) {
+  apGrav(e, dt);
+  // Retirada si tiene poca HP
+  if (e.hp / e.maxHp < 0.2 && dist < 200) {
+    e.vx += -e.facing * 0.5 * dt;
+  } else if (dist < def.rango) {
+    e.vx += e.facing * 0.22 * dt;
+  } else {
+    e.vx *= 0.88;
+  }
+  e.vx = Math.sign(e.vx) * Math.min(Math.abs(e.vx), def.vel * 1.4);
+  e.vx *= 0.9;
+  if (e.stT <= 0) {
+    e.x += e.vx * dt;
+    e.y += e.vy;
+  }
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  resPlatf(e, plats);
+  if (dist < def.rAtk && e.cdAtk <= 0 && jugador.iF <= 0 && e.stT <= 0) {
+    e.cdAtk = def.cdAtk;
+    danoJ(def.dano, e.x, e.y);
+  }
+}
+
+function iaArquero(e, def, dist, dx, dy, plats, dt) {
+  apGrav(e, dt);
+  if (dist < def.rango) {
+    if (dist < 180) e.vx -= e.facing * 0.6 * dt; // retrocede si muy cerca
+    else e.vx *= 0.92;
+    if (dist < def.rAtk && e.cdAtk <= 0) {
+      e.cdAtk = def.cdAtk;
+      spawnProj(e.x + (e.w ?? def.w) / 2, e.y + (e.h ?? def.h) / 2,
+        e.facing * 5.5, -0.5 + (dy / dist) * 2,
+        true, def.dano, 110, 8, '#aacc44', 'flecha');
+      SND.flecha();
+    }
+  } else {
+    e.vx *= 0.88;
+  }
+  e.vx *= 0.85;
+  e.x += e.vx * dt;
+  e.y += e.vy;
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  resPlatf(e, plats);
+}
+
+function iaVolador(e, def, dist, dx, dy, dt) {
+  if (dist < def.rango) {
+    e.vx += (dx > 0 ? 1 : -1) * 0.2 * dt;
+    e.vy += (dy > 0 ? 1 : -1) * 0.15 * dt;
+  }
+  e.vx *= 0.88;
+  e.vy *= 0.88;
+  e.vx = Math.sign(e.vx) * Math.min(Math.abs(e.vx), def.vel * 1.5);
+  e.vy = Math.sign(e.vy) * Math.min(Math.abs(e.vy), def.vel);
+  e.x += e.vx * dt;
+  e.y += e.vy * dt;
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  e.y = Math.max(40, Math.min(e.y, datosNivel.plats[0].y - 40));
+  if (dist < def.rAtk && e.cdAtk <= 0 && jugador.iF <= 0) {
+    e.cdAtk = def.cdAtk;
+    danoJ(def.dano, e.x, e.y);
+  }
+}
+
+function iaProyectil(e, def, dist, dx, dy, plats, dt) {
+  apGrav(e, dt);
+  e.vx *= 0.92;
+  e.x += e.vx * dt;
+  e.y += e.vy;
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  resPlatf(e, plats);
+  if (dist < def.rango && e.cdAtk <= 0) {
+    e.cdAtk = def.cdAtk;
+    const ang = Math.atan2(jugador.y + 28 - e.y, jugador.x + 16 - e.x);
+    spawnProj(e.x + (e.w ?? def.w) / 2, e.y + (e.h ?? def.h) / 2,
+      Math.cos(ang) * 4.5, Math.sin(ang) * 4.5,
+      true, def.dano, 130, 9, def.colProj ?? '#44ff44', 'veneno');
+  }
+}
+
+function iaFantasma(e, def, dist, dx, dy, plats, dt) {
+  // Se desvanece a distancia
+  if (dist > 250) e.alpha = Math.max(0.12, e.alpha - 0.02 * dt);
+  else e.alpha = Math.min(1, e.alpha + 0.04 * dt);
+
+  e.teleT -= dt;
+  if (e.teleT <= 0 && dist < 350) {
+    e.teleT = 180 + Math.random() * 140;
+    e.x = jugador.x + (-100 + Math.random() * 200);
+    e.y = jugador.y - 50;
+    spawnP(e.x + (e.w ?? def.w) / 2, e.y + (e.h ?? def.h) / 2, 14, {vel:3, vida:22, cols:['#8800cc','#cc88ff'], sz:4});
+    SND.teleport();
+  }
+  iaMelee(e, def, dist, dx, dy, plats, dt);
+}
+
+function iaBerserker(e, def, dist, dx, dy, plats, dt) {
+  apGrav(e, dt);
+  if (dist < def.rango) e.vx += e.facing * 0.4 * dt;
+  e.vx *= 0.88;
+  e.x += e.vx * dt;
+  e.y += e.vy;
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  resPlatf(e, plats);
+  // Combo rápido de 3 golpes
+  if (dist < def.rAtk && e.cdAtk <= 0 && jugador.iF <= 0) {
+    e.comboH = (e.comboH + 1) % 3;
+    e.cdAtk = e.comboH === 2 ? def.cdAtk : 18;
+    danoJ(def.dano, e.x, e.y);
+  }
+}
+
+function iaInvocador(e, def, dist, dx, dy, plats, dt) {
+  apGrav(e, dt);
+  e.vx *= 0.92;
+  e.x += e.vx * dt;
+  e.y += e.vy;
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  resPlatf(e, plats);
+  if (dist < def.rango && e.cdAtk <= 0) {
+    e.cdAtk = def.cdAtk;
+    // Invoca dos guardias
+    const nuevos = crearEnemigos([
+      {x: e.x - 60, y: e.y, tipo:'guardia', hp:8},
+      {x: e.x + 60, y: e.y, tipo:'guardia', hp:8},
+    ]);
+    datosNivel.enems.push(...nuevos);
+    spawnP(e.x + (e.w ?? def.w) / 2, e.y + (e.h ?? def.h) / 2, 20, {vel:4, vida:30, cols:['#ffcc00','#ff8800'], sz:5});
+    SND.boss();
+  }
+}
+
+function iaExplosivo(e, def, dist, dx, dy, plats, dt) {
+  apGrav(e, dt);
+  if (dist < def.rango) e.vx += e.facing * 0.5 * dt;
+  e.vx = Math.sign(e.vx) * Math.min(Math.abs(e.vx), def.vel * 2);
+  e.vx *= 0.88;
+  e.x += e.vx * dt;
+  e.y += e.vy;
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  resPlatf(e, plats);
+  if (dist < def.rAtk) matarE(e); // explota al contacto
+}
+
+function iaSombra(e, def, dist, dx, dy, plats, dt) {
+  // Invisible excepto cuando ataca
+  e.alpha = dist < 180 ? 1 : 0.06;
+  apGrav(e, dt);
+  if (dist < def.rango) e.vx += e.facing * 0.28 * dt;
+  else e.vx *= 0.88;
+  e.vx *= 0.9;
+  e.x += e.vx * dt;
+  e.y += e.vy;
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  resPlatf(e, plats);
+  if (dist < def.rAtk && e.cdAtk <= 0 && jugador.iF <= 0) {
+    e.cdAtk = def.cdAtk;
+    danoJ(def.dano, e.x, e.y);
+    mostraFrase('apostol');
+  }
+}
+
+function iaEscudo(e, def, dist, dx, dy, plats, dt) {
+  apGrav(e, dt);
+  e.escudoActivo = e.facing === jugador.facing; // escudo activo si el jugador está enfrente
+  if (dist < def.rango) e.vx += e.facing * 0.18 * dt;
+  else e.vx *= 0.88;
+  e.vx = Math.sign(e.vx) * Math.min(Math.abs(e.vx), def.vel);
+  e.vx *= 0.9;
+  e.x += e.vx * dt;
+  e.y += e.vy;
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  resPlatf(e, plats);
+  if (dist < def.rAtk && e.cdAtk <= 0 && jugador.iF <= 0) {
+    e.cdAtk = def.cdAtk;
+    danoJ(def.dano, e.x, e.y);
+  }
+}
+
+function iaMago(e, def, dist, dx, dy, plats, dt) {
+  apGrav(e, dt);
+  e.vx *= 0.9;
+  e.x += e.vx * dt;
+  e.y += e.vy;
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  resPlatf(e, plats);
+  if (dist < def.rAtk && e.cdAtk <= 0) {
+    e.cdAtk = def.cdAtk;
+    // Teletransporte + ráfaga de 4 orbes
+    e.x = jugador.x + (e.facing > 0 ? -120 : 120);
+    spawnP(e.x + (e.w ?? def.w) / 2, e.y + (e.h ?? def.h) / 2, 12, {cols:['#ff88ff','#cc00cc'], sz:4});
+    for (let a = 0; a < 360; a += 90) {
+      const r = a * Math.PI / 180;
+      spawnProj(e.x + (e.w ?? def.w) / 2, e.y + (e.h ?? def.h) / 2,
+        Math.cos(r) * 3.5, Math.sin(r) * 3.5, true, def.dano, 120, 9, '#ff88ff', 'orbe');
+    }
+    SND.conjuro();
+  }
+}
+
+function iaBestia(e, def, dist, dx, dy, plats, dt) {
+  apGrav(e, dt);
+  if (dist < def.rango) {
+    e.vx += e.facing * 0.5 * dt;
+    // Salto hacia el jugador
+    if (e.grounded && dist < 200 && e.stT <= 0) {
+      e.vy = -11;
+      e.stT = 80;
+    }
+  }
+  e.vx = Math.sign(e.vx) * Math.min(Math.abs(e.vx), def.vel * 1.6);
+  e.vx *= 0.88;
+  e.x += e.vx * dt;
+  e.y += e.vy;
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  resPlatf(e, plats);
+  if (dist < def.rAtk && e.cdAtk <= 0 && jugador.iF <= 0) {
+    e.cdAtk = def.cdAtk;
+    danoJ(def.dano, e.x, e.y);
+    shake(5);
+  }
+}
+
+function iaRevividor(e, def, dist, dx, dy, plats, dt) {
+  apGrav(e, dt);
+  e.vx *= 0.9;
+  e.x += e.vx * dt;
+  e.y += e.vy;
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  resPlatf(e, plats);
+  if (e.cdAtk <= 0) {
+    e.cdAtk = def.cdAtk;
+    // Revive el primer enemigo muerto que no sea un boss
+    const muertos = datosNivel.enems.filter(en => !en.vivo && en !== e && en.tipo !== 'grunbeld' && en.tipo !== 'femto');
+    if (muertos.length > 0) {
+      const rev = muertos[0];
+      rev.vivo = true;
+      rev.hp = rev.maxHp * 0.5;
+      spawnP(rev.x + (rev.w ?? 38) / 2, rev.y + (rev.h ?? 58) / 2, 25, {vel:4, vida:40, cols:['#88ff00','#44aa00'], sz:5});
+      notif('💀 ENEMIGO REVIVIDO');
+      SND.boss();
+    }
+  }
+}
+
+// Boss Grunbeld — 3 fases
+function iaBossG(e, def, dist, dx, dy, plats, dt) {
+  const faseF = e.hp / e.maxHp;
+  apGrav(e, dt);
+
+  // Detectar cambio de fase
+  const nuevaFase = Math.ceil(faseF / 0.334);
+  if (e.fase !== nuevaFase) {
+    e.fase = nuevaFase;
+    const txt = e.fase === 3 ? '— FORMA DRAGÓN —' : e.fase === 2 ? '— FURIA DE COMBATE —' : '';
+    document.getElementById('boss-fase').textContent = txt;
+    if (e.fase <= 2) { SND.boss(); notif('⚠ NUEVA FASE JEFE'); }
+  }
+
+  const velMult = faseF < 0.3 ? 1.8 : faseF < 0.6 ? 1.4 : 1;
+  e.vx += e.facing * 0.3 * velMult * dt;
+  e.vx *= 0.86;
+  e.x += e.vx * dt;
+  e.y += e.vy;
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  resPlatf(e, plats);
+
+  // Proyectiles de fuego según fase
+  if (e.phT <= 0) {
+    e.phT = faseF < 0.3 ? 50 : faseF < 0.6 ? 70 : 90;
+    if (faseF < 0.6) {
+      for (let a = -0.4; a <= 0.4; a += 0.4) {
+        const ang = a + (e.facing > 0 ? 0 : Math.PI);
+        spawnProj(e.x + (e.w ?? def.w) / 2, e.y + (e.h ?? def.h) / 2,
+          Math.cos(ang) * 7, Math.sin(ang) * 7 - 1, true, 2, 90, 13, '#ff6600', 'fuego');
+      }
+    } else if (faseF < 0.3) {
+      // Dragón: ráfaga circular
+      for (let i = 0; i < 5; i++) {
+        const a = (i / 5) * Math.PI * 2;
+        spawnProj(e.x + (e.w ?? def.w) / 2, e.y + (e.h ?? def.h) / 2,
+          Math.cos(a) * 6, Math.sin(a) * 6, true, 2, 100, 12, '#44ff00', 'fuego');
+      }
+    }
+  }
+
+  if (dist < def.rAtk && e.cdAtk <= 0 && jugador.iF <= 0) {
+    e.cdAtk = faseF < 0.3 ? 70 : def.cdAtk;
+    danoJ(faseF < 0.3 ? 4 : def.dano, e.x, e.y);
+    shake(5);
+  }
+
+  document.getElementById('boss-fill').style.width = Math.max(0, e.hp / e.maxHp * 100) + '%';
+}
+
+// Boss Femto — 3 fases, vuela
+function iaBossF(e, def, dist, dx, dy, dt) {
+  const faseF = e.hp / e.maxHp;
+
+  // Movimiento flotante
+  e.vx += (jugador.x - e.x > 0 ? 1 : -1) * 0.18 * dt;
+  e.vx *= 0.91;
+  e.vy += (jugador.y - 100 - e.y > 0 ? 1 : -1) * 0.13 * dt;
+  e.vy *= 0.91;
+
+  // Detectar cambio de fase
+  const nuevaFase = Math.ceil(faseF / 0.334);
+  if (e.fase !== nuevaFase) {
+    e.fase = nuevaFase;
+    const txt = e.fase === 3 ? '— FORMA VERDADERA —' : e.fase === 2 ? '— REALIDAD DISTORSIONADA —' : '';
+    document.getElementById('boss-fase').textContent = txt;
+    if (e.fase <= 2) { SND.boss(); notif('⚠ FEMTO DESATA SU PODER'); shake(10); iniciarClima('eclipse'); }
+  }
+
+  // Proyectiles giratorios según fase
+  if (e.phT <= 0) {
+    e.phT = faseF < 0.34 ? 38 : faseF < 0.67 ? 55 : 70;
+    e.stT += 0.4; // rotación acumulativa para patrón espiral
+    if (faseF < 0.67) {
+      const count = faseF < 0.34 ? 8 : 5;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + e.stT;
+        spawnProj(e.x + (e.w ?? def.w) / 2, e.y + (e.h ?? def.h) / 2,
+          Math.cos(a) * 4, Math.sin(a) * 4,
+          true, 2, 200, 10, faseF < 0.34 ? '#ff00cc' : '#cc00ff', 'orbe');
+      }
+    } else {
+      const ang = Math.atan2(jugador.y + 28 - e.y, jugador.x + 16 - e.x);
+      spawnProj(e.x + (e.w ?? def.w) / 2, e.y + (e.h ?? def.h) / 2,
+        Math.cos(ang) * 4, Math.sin(ang) * 4, true, 2, 200, 11, '#cc00ff', 'orbe');
+    }
+  }
+  e.phT -= dt;
+
+  e.x += e.vx;
+  e.y += e.vy;
+  e.x = Math.max(0, Math.min(e.x, datosNivel.mundo.w - (e.w ?? def.w)));
+  e.y = Math.max(60, Math.min(e.y, datosNivel.plats[0].y - 80));
+
+  if (dist < def.rAtk && e.cdAtk <= 0 && jugador.iF <= 0) {
+    e.cdAtk = def.cdAtk;
+    danoJ(def.dano, e.x, e.y);
+  }
+
+  document.getElementById('boss-fill').style.width = Math.max(0, e.hp / e.maxHp * 100) + '%';
+}
+
+// ─── MATAR ENEMIGO ────────────────────────────────────────────────────────────
+function esBoss(e) {
+  return e.tipo === 'grunbeld' || e.tipo === 'femto';
+}
+
+// CORRECCIÓN: función unificada "matarE" (el original tenía también matarEnemigo)
+function matarE(e) {
+  if (!e.vivo) return;
+  e.vivo = false;
+  bajasTotal++;
+
+  const def = DEFS[e.tipo] ?? DEFS.guardia;
+  const ew = e.w ?? def.w;
+  const eh = e.h ?? def.h;
+
+  spawnP(e.x + ew / 2, e.y + eh / 2, 35, {vel:5, vida:50, cols:['#cc0000','#880000','#ff2200'], sz:5});
+
+  // XP y oro, bonificados si está en modo Berserker
+  ganarXP((def.xp * (jugador.furiaActiva ? 1.5 : 1)) | 0);
+  const g = (def.oro + (jugador.furiaActiva ? 5 : 0)) | 0;
+  oro += g;
+  oroNivel += g;
+
+  // Habilidad succión de alma
+  if (habsAprendidas.has('succion')) {
+    jugador.alma = Math.min(jugador.alma + 15, jugador.maxAlma);
+  }
+
+  jugador.rabia = Math.min(100, jugador.rabia + 15);
+
+  // Explosivo: daño en área al morir
+  if (e.tipo === 'explosivo') {
+    SND.explosion();
+    shake(8);
+    spawnP(e.x + ew / 2, e.y + eh / 2, 60, {vel:8, vida:60, cols:['#ff4400','#ff8800','#ffff00','#ff0000'], sz:6});
+    if (Math.hypot(jugador.x + 16 - e.x, jugador.y + 28 - e.y) < 90) danoJ(4, e.x, e.y);
+    for (const ot of datosNivel.enems) {
+      if (ot.vivo && ot !== e && Math.hypot(ot.x - e.x, ot.y - e.y) < 90) {
+        ot.hp -= 3;
+        if (ot.hp <= 0) matarE(ot);
+      }
+    }
+  }
+
+  // Boss muere: efectos épicos y transición
+  if (esBoss(e)) {
+    shake(12);
+    SND.boss();
+    spawnP(e.x + ew / 2, e.y + eh / 2, 80, {vel:8, vida:80, cols:['#cc00ff','#ff0088','#ffffff'], sz:6});
+    mostraFrase(e.tipo === 'femto' ? 'griffith' : 'zodd');
+    if (e.tipo === 'femto') {
+      setTimeout(() => victoria(), 2200);
+    } else {
+      setTimeout(() => { if (nivelActual < NUM_NIVS - 1) terminarNivel(); }, 2000);
+    }
+  }
+}
+
+// ─── PROYECTILES (update + colisión) ─────────────────────────────────────────
+function updProjs(dt) {
+  for (let i = PROJS.length - 1; i >= 0; i--) {
+    const p = PROJS[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vida -= dt;
+
+    // Estela de fuego/orbes
+    if (p.tipo === 'fuego' || p.tipo === 'orbe') {
+      spawnP(p.x, p.y, 1, {cols:[p.col], sz: p.sz * 0.7, vida:12, gr:.05});
+    }
+
+    if (p.vida <= 0) { PROJS.splice(i, 1); continue; }
+
+    // Proyectil enemigo → daño al jugador
+    if (p.deEnemigo && jugador.iF <= 0) {
+      // Muro de almas bloquea proyectiles
+      if (jugador.muroAlmas && habsAprendidas.has('muro_almas') &&
+          Math.abs(p.x - (jugador.x + jugador.w / 2)) < 65 &&
+          Math.abs(p.y - (jugador.y + 28)) < 75) {
+        spawnP(p.x, p.y, 8, {vel:3, vida:18, cols:['#4488ff','#88aaff'], sz:4});
+        PROJS.splice(i, 1);
+        continue;
+      }
+      if (Math.abs(p.x - (jugador.x + 16)) < p.sz + 14 && Math.abs(p.y - (jugador.y + 28)) < p.sz + 24) {
+        danoJ(p.dano, p.x, p.y, p.tipo === 'veneno' ? 'veneno' : 'normal');
+        spawnP(p.x, p.y, 10, {vel:3, vida:20, cols:[p.col, '#fff'], sz:4});
+        PROJS.splice(i, 1);
+        continue;
+      }
+    }
+
+    // Proyectil del jugador → daño a enemigos
+    if (!p.deEnemigo) {
+      for (const e of datosNivel.enems) {
+        if (!e.vivo || e.iF > 0) continue;
+        const ew = e.w ?? (DEFS[e.tipo]?.w ?? 38);
+        const eh = e.h ?? (DEFS[e.tipo]?.h ?? 58);
+        if (p.x > e.x && p.x < e.x + ew && p.y > e.y && p.y < e.y + eh) {
+          if (habsAprendidas.has('explosion')) {
+            // Explosión en área
+            spawnP(p.x, p.y, 25, {vel:5, vida:30, cols:['#ff8800','#ffff00','#ff4400'], sz:5});
+            for (const ot of datosNivel.enems) {
+              if (ot.vivo && Math.hypot(p.x - ot.x, p.y - ot.y) < 80) {
+                ot.hp -= p.dano;
+                ot.iF = 10;
+                if (ot.hp <= 0) matarE(ot);
+              }
+            }
+          } else {
+            e.hp -= p.dano;
+            e.iF = 10;
+            spawnP(p.x, p.y, 10, {vel:3, vida:20, cols:['#ff8800','#ffff00'], sz:4});
+          }
+          if (e.hp <= 0 && e.vivo) matarE(e);
+          PROJS.splice(i, 1);
+          break;
+        }
+      }
+    }
+  }
+}
+
+// ─── HABILIDAD ESPECIAL F ────────────────────────────────────────────────────
+function activarHabEsp() {
+  if (habsAprendidas.has('torbellino')) {
+    jugador.alma -= 40;
+    jugador.cdHabEsp = 120;
+    for (const e of datosNivel.enems) {
+      if (!e.vivo) continue;
+      if (Math.hypot(jugador.x - e.x, jugador.y - e.y) < 115) {
+        e.hp -= 4;
+        e.iF = 20;
+        if (e.hp <= 0) matarE(e);
+      }
+    }
+    spawnP(jugador.x + 16, jugador.y + 28, 40, {vel:6, vida:40, cols:['#cc0000','#ff4400','#ff8800'], sz:5});
+    SND.furia();
+    notif('⚡ TORBELLINO');
+    shake(6);
+  } else if (habsAprendidas.has('muro_almas')) {
+    jugador.alma -= 40;
+    jugador.cdHabEsp = 180;
+    jugador.muroAlmas = true;
+    jugador.timerMuro = 300;
+    notif('🛡 MURO DE ALMAS');
+    spawnP(jugador.x + 16, jugador.y + 28, 25, {vel:3, vida:40, cols:['#4488ff','#88aaff'], sz:5});
+  } else if (habsAprendidas.has('cuervo')) {
+    jugador.alma -= 40;
+    jugador.cdHabEsp = 150;
+    invocarCuervo();
+    notif('🐦 CUERVO INVOCADO');
+  } else {
+    notif('[ F ] APRENDE UNA HAB. ESPECIAL');
+  }
+}
+
+// ─── HUD ──────────────────────────────────────────────────────────────────────
+function updHUD() {
+  document.getElementById('fill-hp').style.width   = (jugador.hp   / jugador.maxHp   * 100) + '%';
+  document.getElementById('fill-alma').style.width  = (jugador.alma  / jugador.maxAlma  * 100) + '%';
+  document.getElementById('fill-sta').style.width   = (jugador.stamina / jugador.maxStamina * 100) + '%';
+  document.getElementById('fill-xp').style.width    = (xp / xpSig() * 100) + '%';
+  document.getElementById('fill-rabia').style.width = jugador.rabia + '%';
+  document.getElementById('cnt-muertes').textContent = muertesTotal;
+  document.getElementById('cnt-bajas').textContent   = bajasTotal;
+  document.getElementById('cnt-oro').textContent     = oro;
+  document.getElementById('hud-lv').textContent      = `NV ${nivelJ} — ${ptsHab} PTS`;
+
+  // Cooldowns de habilidades
+  const cds = [
+    ['sk-q-cd', jugador.cdConjuro],
+    ['sk-e-cd', jugador.furiaActiva ? 0 : 0],
+    ['sk-r-cd', jugador.cdCurar],
+    ['sk-f-cd', jugador.cdHabEsp],
+  ];
+  for (const [id, v] of cds) {
+    const el = document.getElementById(id);
+    if (v > 1) { el.style.display = 'flex'; el.textContent = (v / 60).toFixed(1); }
+    else el.style.display = 'none';
+  }
+}
+
+// ─── DRAW PRINCIPAL ───────────────────────────────────────────────────────────
+function dibujar() {
+  if (!datosNivel) return; // CORRECCIÓN: guard
+  const lvl = datosNivel;
+
+  ctx.save();
+  ctx.translate(shakeX, shakeY);
+
+  // Fondo con gradiente
+  const grd = ctx.createLinearGradient(0, 0, 0, H);
+  grd.addColorStop(0, lvl.bg.c);
+  grd.addColorStop(1, lvl.bg.s);
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, W, H);
+
+  dibujaFondo(lvl);
+
+  // Pinchos
+  for (const s of lvl.pinchos) {
+    const sx = s.x - camX, sy = s.y - camY;
+    ctx.fillStyle = '#550000';
+    ctx.fillRect(sx, sy, s.w, s.h);
+    ctx.fillStyle = '#aa0000';
+    for (let px = s.x; px < s.x + s.w; px += 12) {
+      ctx.beginPath();
+      ctx.moveTo(px - camX, sy);
+      ctx.lineTo(px + 6 - camX, sy - 14);
+      ctx.lineTo(px + 12 - camX, sy);
+      ctx.fill();
+    }
+  }
+
+  // Plataformas
+  for (const p of [...lvl.plats, ...lvl.platM]) {
+    const px = p.x - camX, py = p.y - camY;
+    if (px + p.w < 0 || px > W) continue;
+    ctx.fillStyle = p.moving ? '#1a2e1a' : '#1e130a';
+    ctx.fillRect(px, py, p.w, p.h);
+    ctx.fillStyle = p.moving ? '#2a4a2a' : '#2e1e0e';
+    ctx.fillRect(px, py, p.w, 4);
+    if (!p.moving && p.w > 80) {
+      ctx.strokeStyle = 'rgba(0,0,0,.28)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(px + 30, py); ctx.lineTo(px + 35, py + p.h); ctx.stroke();
+      if (p.w > 160) {
+        ctx.beginPath(); ctx.moveTo(px + p.w - 40, py); ctx.lineTo(px + p.w - 32, py + p.h); ctx.stroke();
+      }
+    }
+    ctx.fillStyle = 'rgba(255,200,100,.04)';
+    ctx.fillRect(px, py, p.w, 1);
+  }
+
+  // NPCs
+  for (const npc of (lvl.npcs ?? [])) {
+    const nx = npc.x - camX, ny = npc.y - camY;
+    const bob = Math.sin(Date.now() / 600) * 4;
+    ctx.font = '22px serif';
+    ctx.fillText(npc.ico, nx - 11, ny + bob);
+    ctx.font = '4px "Uncial Antiqua"';
+    ctx.fillStyle = 'rgba(212,160,23,.5)';
+    ctx.fillText('[X]', nx - 8, ny + bob - 14);
+  }
+
+  // Secretos (brillo si el jugador está cerca)
+  for (const sec of (lvl.secretos ?? [])) {
+    if (sec.descubierto) continue;
+    const sx = sec.x - camX, sy = sec.y - camY;
+    const d = Math.hypot(jugador.x - sec.x, jugador.y - sec.y);
+    if (d < 120) {
+      ctx.fillStyle = `rgba(255,200,100,${0.04 + (120 - d) / 120 * 0.06})`;
+      ctx.fillRect(sx - 20, sy - 40, 40, 60);
+    }
+  }
+
+  // Recogibles
+  for (const c of lvl.recog) {
+    if (c.recog) continue;
+    const cx = c.x - camX, cy = c.y - camY;
+    const bob = Math.sin(Date.now() / 700 + c.x) * 5;
+    if (c.tipo === 'salud') {
+      ctx.shadowBlur = 14; ctx.shadowColor = '#ff0033';
+      ctx.fillStyle = '#cc0022';
+      ctx.fillRect(cx - 5, cy + bob - 4, 5, 13);
+      ctx.fillRect(cx - 9, cy + bob + 1, 13, 5);
+      ctx.shadowBlur = 0;
+    } else if (c.tipo === 'alma') {
+      ctx.shadowBlur = 16; ctx.shadowColor = '#4488ff';
+      ctx.fillStyle = '#1a55cc';
+      ctx.beginPath(); ctx.arc(cx, cy + bob, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#88aaff';
+      ctx.beginPath(); ctx.arc(cx - 2, cy + bob - 3, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    } else if (c.tipo === 'oro') {
+      ctx.shadowBlur = 12; ctx.shadowColor = '#ffcc00';
+      ctx.fillStyle = '#d4a017';
+      ctx.beginPath(); ctx.arc(cx, cy + bob, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffff88';
+      ctx.beginPath(); ctx.arc(cx - 2, cy + bob - 2, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  // Enemigos
+  for (const e of lvl.enems) {
+    if (e.vivo) dibujaEnemigo(e);
+  }
+
+  // Proyectiles
+  for (const p of PROJS) {
+    const px = p.x - camX, py = p.y - camY;
+    ctx.shadowBlur = 10; ctx.shadowColor = p.col;
+    ctx.fillStyle = p.col;
+    if (p.tipo === 'orbe' || p.tipo === 'conjuro') {
+      ctx.beginPath(); ctx.arc(px, py, p.sz / 2, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillRect(px - p.sz / 2, py - p.sz / 2, p.sz, p.sz);
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  // Cuervos
+  for (const cv of CUERVOS) {
+    const cx = cv.x - camX, cy = cv.y - camY;
+    ctx.fillStyle = '#111';
+    ctx.fillRect(cx - 8, cy - 5, 16, 8);
+    ctx.fillRect(cx - 14, cy - 2, 8, 4);
+    ctx.fillRect(cx + 6, cy - 2, 8, 4);
+  }
+
+  // Muro de almas visual
+  if (jugador.muroAlmas && habsAprendidas.has('muro_almas')) {
+    ctx.strokeStyle = `rgba(68,136,255,${0.4 + Math.sin(Date.now() / 200) * 0.2})`;
+    ctx.lineWidth = 4;
+    ctx.shadowBlur = 12; ctx.shadowColor = '#4488ff';
+    ctx.strokeRect(jugador.x - camX - 22, jugador.y - camY, jugador.w + 44, jugador.h);
+    ctx.shadowBlur = 0;
+  }
+
+  // Feedback visual de ataque cargado
+  if (cargando) {
+    const prog = (timerCarga - 45) / 60;
+    ctx.strokeStyle = `rgba(255,${200 - prog * 200},0,${prog * 0.8})`;
+    ctx.lineWidth = 2 + prog * 4;
+    ctx.shadowBlur = 8; ctx.shadowColor = '#ff8800';
+    ctx.strokeRect(jugador.x - camX - 5, jugador.y - camY - 5, jugador.w + 10, jugador.h + 10);
+    ctx.shadowBlur = 0;
+  }
+
+  // Jugador
+  if (!jugador.muerto) dibujaJugador();
+
+  // Partículas
+  drawP();
+
+  // Indicador de salida
+  const hayVivos = lvl.enems.some(e => e.vivo && !esBoss(e));
+  if (!hayVivos && !lvl.esBoss) {
+    const ex = lvl.exitX - camX;
+    const t = Date.now() / 350;
+    ctx.fillStyle = `rgba(212,160,23,${0.45 + Math.sin(t) * 0.3})`;
+    ctx.shadowBlur = 22; ctx.shadowColor = '#d4a017';
+    ctx.fillRect(ex - 5, 55, 10, lvl.plats[0].y - 55);
+    ctx.font = '5px "Uncial Antiqua"';
+    ctx.fillStyle = 'rgba(212,160,23,.65)';
+    ctx.fillText('AVANZAR', ex - 24, 50);
+    ctx.shadowBlur = 0;
+  }
+
+  ctx.restore();
+  dibujaClima();
+}
+
+// ─── FONDO PARALLAX ───────────────────────────────────────────────────────────
+let estrellas = null;
+
+function getEstrellas() {
+  if (!estrellas) {
+    estrellas = [];
+    for (let i = 0; i < 140; i++) {
+      estrellas.push({x: Math.random(), y: Math.random() * 0.72, b: Math.random()});
+    }
+  }
+  return estrellas;
+}
+
+function dibujaFondo(lvl) {
+  const t = Date.now() / 4000;
+  // Luna eclipsada
+  const lx = W * 0.76, ly = 75;
+  for (const [r, a] of [[90,.06],[58,.12],[34,.2],[18,.28]]) {
+    ctx.fillStyle = `rgba(180,150,100,${a})`;
+    ctx.beginPath(); ctx.arc(lx, ly, r, 0, Math.PI * 2); ctx.fill();
+  }
+  // Estrellas con parallax leve
+  for (const s of getEstrellas()) {
+    ctx.fillStyle = `rgba(200,190,170,${0.28 + Math.sin(t * 2 + s.b * 8) * 0.18})`;
+    ctx.fillRect(s.x * W - camX * 0.04, s.y * H, 1.5, 1.5);
+  }
+  // Decoraciones según nivel
+  if (nivelActual === 1) {
+    ctx.strokeStyle = 'rgba(10,20,5,.55)';
+    ctx.lineWidth = 4;
+    for (let i = 0; i < 9; i++) {
+      const tx = (i * 280 + 50) - camX * 0.14;
+      const ty = lvl.plats[0].y - camY;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + 10, ty - 120); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx + 10, ty - 80); ctx.lineTo(tx + 50, ty - 110); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx + 10, ty - 90); ctx.lineTo(tx - 30, ty - 120); ctx.stroke();
+    }
+  }
+  if (nivelActual >= 2) {
+    ctx.fillStyle = 'rgba(8,4,16,.5)';
+    for (let i = 0; i < 7; i++) {
+      const tx = (i * 360 + 80) - camX * 0.07;
+      ctx.fillRect(tx, H - 260, 40, 260);
+      ctx.fillRect(tx - 6, H - 280, 52, 24);
+      for (let m = 0; m < 3; m++) ctx.fillRect(tx - 6 + m * 20, H - 296, 12, 18);
+    }
+  }
+  if (nivelActual >= 3) {
+    const ft = Date.now() / 200;
+    for (let i = 0; i < 6; i++) {
+      const fx = (i * 180 + 60) - camX * 0.05;
+      ctx.fillStyle = `rgba(255,${60 + Math.sin(ft + i) * 30},0,${0.08 + Math.sin(ft + i) * 0.04})`;
+      ctx.fillRect(fx, H - 180, 20 + Math.sin(ft + i) * 6, 80);
+    }
+  }
+}
+
+// ─── DIBUJO DEL JUGADOR ───────────────────────────────────────────────────────
+function dibujaJugador() {
+  const cx = jugador.x - camX;
+  const cy = jugador.y - camY;
+  const f  = jugador.facing;
+
+  // Parpadeo durante invencibilidad
+  if (jugador.iF > 0 && Math.floor(jugador.iF / 5) % 2 === 0) return;
+
+  ctx.save();
+  ctx.translate(cx + jugador.w / 2, cy + jugador.h / 2);
+  if (f < 0) ctx.scale(-1, 1); // voltear hacia la izquierda
+
+  const furia = jugador.furiaActiva;
+  const enven = jugador.envenenado;
+  const locura = jugador.locura > 60;
+  const arma = ARMAS_DEF[armaActiva];
+
+  if (furia)  { ctx.shadowBlur = 16; ctx.shadowColor = '#ff4400'; }
+  if (locura) { ctx.shadowBlur = 12; ctx.shadowColor = '#8800cc'; }
+
+  // Capa
+  ctx.fillStyle = furia ? '#2a0000' : '#14100a';
+  ctx.fillRect(-18, -16, 10, 36);
+  // Cuerpo
+  ctx.fillStyle = furia ? '#4a0a00' : enven ? '#0a2a0a' : locura ? '#1a002a' : '#181210';
+  ctx.fillRect(-13, -22, 28, 44);
+  // Armadura
+  ctx.fillStyle = furia ? '#7a1800' : enven ? '#1a4a1a' : locura ? '#3a0055' : '#2a2018';
+  ctx.fillRect(-11, -18, 24, 26);
+  // Hombros
+  ctx.fillStyle = furia ? '#5a1200' : '#1e1810';
+  ctx.fillRect(-13, -22, 8, 10);
+  ctx.fillRect(9, -22, 8, 10);
+  // Brazo derecho
+  ctx.fillStyle = furia ? '#3a0e00' : '#1e1810';
+  ctx.fillRect(10, -18, 10, 30);
+  // Cabeza
+  ctx.fillStyle = '#1a1410';
+  ctx.fillRect(-10, -38, 22, 22);
+  ctx.fillStyle = '#0a0806';
+  ctx.fillRect(-13, -40, 26, 9);
+  // Cicatriz / ojo
+  ctx.fillStyle = furia ? '#ff0000' : locura ? '#cc00cc' : '#cc3300';
+  ctx.fillRect(3, -32, 9, 3);
+  // Marca de sacrificio
+  if (furia || locura) {
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = locura ? '#8800cc' : '#ff6600';
+    ctx.fillStyle = locura ? '#aa00cc' : '#ff6600';
+    ctx.fillRect(-5, -8, 10, 10);
+  } else {
+    ctx.fillStyle = 'rgba(180,50,0,.4)';
+    ctx.fillRect(-5, -8, 10, 10);
+  }
+  ctx.shadowBlur = 0;
+
+  // Dibujo del arma según combo
+  const colArma = arma.cols[comboPaso >= 0 ? comboPaso : 0];
+  if (jugador.atacando) {
+    const fa = jugador.frameAtaque;
+    const swing = Math.sin(fa * 1.4) * 2.0;
+    ctx.save();
+    ctx.rotate(swing);
+    if (armaActiva === 'gran_martillo') {
+      ctx.fillStyle = '#555';
+      ctx.fillRect(12, -20, 8, 36);
+      ctx.fillStyle = '#888';
+      ctx.fillRect(4, -30, 24, 16);
+      ctx.shadowBlur = 8; ctx.shadowColor = colArma;
+      ctx.fillStyle = colArma;
+      ctx.fillRect(6, -28, 20, 12);
+    } else if (armaActiva === 'espada_rapida') {
+      ctx.fillStyle = '#aaa';
+      ctx.fillRect(14, -30 + fa * 4, 5, 38);
+      ctx.shadowBlur = 8; ctx.shadowColor = colArma;
+      ctx.fillStyle = colArma;
+      ctx.fillRect(14, -30 + fa * 4, 5, 10);
+    } else {
+      ctx.fillStyle = '#555';
+      ctx.fillRect(12, -16, 7, 14);
+      ctx.fillStyle = '#888';
+      ctx.fillRect(12, -36 + fa * 5, 7, 26);
+      ctx.shadowBlur = 10; ctx.shadowColor = colArma;
+      ctx.fillStyle = colArma;
+      ctx.fillRect(12, -36 + fa * 5, 7, 8);
+    }
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  } else {
+    // En reposo
+    ctx.fillStyle = '#555';
+    ctx.fillRect(12, -14, 7, 12);
+    ctx.fillStyle = '#888';
+    ctx.fillRect(12, -26, 7, 16);
+    ctx.shadowBlur = 4; ctx.shadowColor = arma.cols[0];
+    ctx.fillStyle = arma.cols[0];
+    ctx.fillRect(12, -26, 7, 6);
+    ctx.shadowBlur = 0;
+  }
+
+  // Indicador de bloqueo
+  if (bloqueando) {
+    ctx.strokeStyle = 'rgba(68,68,136,.8)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-jugador.w / 2 - 4, -jugador.h / 2 - 4, jugador.w + 8, jugador.h + 8);
+  }
+
+  ctx.restore();
+}
+
+// ─── DIBUJO DE ENEMIGOS ───────────────────────────────────────────────────────
+function dibujaEnemigo(e) {
+  const def = DEFS[e.tipo] ?? DEFS.guardia;
+  const ew = e.w ?? def.w;
+  const eh = e.h ?? def.h;
+  const cx = e.x - camX, cy = e.y - camY;
+
+  // Culling: no dibujar fuera del viewport
+  if (cx + ew < -20 || cx > W + 20) return;
+
+  ctx.save();
+  ctx.translate(cx + ew / 2, cy + eh / 2);
+  if (e.facing < 0) ctx.scale(-1, 1);
+  ctx.globalAlpha = e.alpha ?? 1;
+
+  // Parpadeo de invencibilidad
+  if (e.iF > 0 && Math.floor(e.iF / 4) % 2 === 0) {
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    return;
+  }
+
+  const t = Date.now() / 600;
+  switch (e.tipo) {
+    case 'femto':      dibujaFemto(e, ew, eh, t);      break;
+    case 'grunbeld':   dibujaGrunbeld(e, ew, eh, t);   break;
+    case 'volador':    dibujaVolador(e, ew, eh, def);   break;
+    case 'fantasma':   dibujaFantasma(e, ew, eh, def);  break;
+    case 'explosivo':  dibujaExplosivo(e, ew, eh, def, t); break;
+    case 'sombra':     dibujaSombra(e, ew, eh, def);    break;
+    case 'invocador':  dibujaInvocador(e, ew, eh, def, t); break;
+    case 'mago':       dibujaMago(e, ew, eh, def, t);   break;
+    case 'escudo':     dibujaEscudo(e, ew, eh, def);    break;
+    case 'bestia':     dibujaBestia(e, ew, eh, def, t); break;
+    case 'revividor':  dibujaRevividor(e, ew, eh, def, t); break;
+    default:           dibujaGenerico(e, ew, eh, def);  break;
+  }
+
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+// Barra de HP de enemigo
+function barraHP(e, ew, eh) {
+  const f = e.hp / e.maxHp;
+  ctx.fillStyle = 'rgba(0,0,0,.5)';
+  ctx.fillRect(-ew / 2, -eh / 2 - 10, ew, 6);
+  ctx.fillStyle = f > 0.5 ? '#22aa22' : f > 0.25 ? '#aaaa00' : '#aa2200';
+  ctx.fillRect(-ew / 2, -eh / 2 - 10, ew * f, 6);
+}
+
+function dibujaGenerico(e, ew, eh, def) {
+  barraHP(e, ew, eh);
+  ctx.fillStyle = def.col;
+  ctx.fillRect(-ew / 2 + 4, -eh / 2 + 6, ew - 8, eh - 10);
+  if (e.tipo === 'coloso') {
+    ctx.fillStyle = '#4a4a4a';
+    ctx.fillRect(-ew / 2 + 4, -eh / 2 + 6, ew - 8, 22);
+    ctx.fillStyle = '#222';
+    ctx.fillRect(-ew / 2 + 6, -eh / 2 + 9, ew - 12, 5);
+    ctx.fillStyle = '#5a5a5a';
+    ctx.fillRect(-ew / 2 + 4, -eh / 2 + 30, ew - 8, 8);
+  }
+  if (e.tipo === 'berserk_o') {
+    ctx.fillStyle = 'rgba(255,80,0,.3)';
+    ctx.fillRect(-ew / 2 + 4, -eh / 2 + 6, ew - 8, eh - 10);
+  }
+  // Cabeza / máscara
+  ctx.fillStyle = '#111';
+  ctx.fillRect(-ew / 2 + 7, -eh / 2 - 3, ew - 14, 18);
+  // Ojo(s)
+  ctx.fillStyle = def.colOjo;
+  ctx.fillRect(-ew / 2 + 10, -eh / 2 + 2, 7, 7);
+  if (e.tipo === 'coloso' || e.tipo === 'berserk_o') ctx.fillRect(ew / 2 - 17, -eh / 2 + 2, 7, 7);
+  // Arma según tipo
+  if (e.tipo === 'guardia')   { ctx.fillStyle = '#666'; ctx.fillRect(ew / 2 - 2, -eh / 2, 7, 32); }
+  if (e.tipo === 'arquero')   { ctx.strokeStyle = '#5a4a10'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ew / 2 - 2, -eh / 2 + 5); ctx.lineTo(ew / 2 - 2, eh / 2 - 10); ctx.stroke(); }
+  if (e.tipo === 'coloso')    { ctx.fillStyle = '#888'; ctx.fillRect(ew / 2 - 4, -eh / 2 + 8, 10, 52); }
+  if (e.tipo === 'berserk_o') { ctx.fillStyle = '#3a1100'; ctx.fillRect(ew / 2, -eh / 2 + 4, 58, 12); }
+  if (e.tipo === 'envenenador'){ ctx.fillStyle = '#1a4a00'; ctx.fillRect(ew / 2 - 2, -eh / 2, 6, 30); ctx.fillStyle = '#44ff44'; ctx.fillRect(ew / 2 - 4, -eh / 2, 10, 6); }
+}
+
+function dibujaVolador(e, ew, eh, def) {
+  barraHP(e, ew, eh);
+  const t = Date.now() / 400;
+  ctx.fillStyle = '#0a1a3a';
+  ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(-40 + Math.sin(t) * 8, -28); ctx.lineTo(-32, 2); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(40 + Math.sin(t + Math.PI) * 8, -28); ctx.lineTo(32, 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = def.col; ctx.fillRect(-ew / 2 + 4, -eh / 2 + 4, ew - 8, eh - 8);
+  ctx.shadowBlur = 8; ctx.shadowColor = def.colOjo;
+  ctx.fillStyle = def.colOjo; ctx.fillRect(-6, -8, 8, 8); ctx.fillRect(0, -8, 8, 8);
+  ctx.shadowBlur = 0;
+}
+
+function dibujaFantasma(e, ew, eh, def) {
+  barraHP(e, ew, eh);
+  ctx.shadowBlur = 12; ctx.shadowColor = '#8800cc';
+  ctx.fillStyle = def.col; ctx.fillRect(-ew / 2 + 4, -eh / 2 + 4, ew - 8, eh - 12);
+  ctx.strokeStyle = '#8800cc'; ctx.lineWidth = 2; ctx.strokeRect(-ew / 2 + 2, -eh / 2 + 2, ew - 4, eh - 4);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = def.colOjo; ctx.fillRect(-8, -8, 8, 8); ctx.fillRect(3, -8, 8, 8);
+}
+
+function dibujaExplosivo(e, ew, eh, def, t) {
+  barraHP(e, ew, eh);
+  const sc = 1 + Math.sin(t * 3) * 0.07;
+  ctx.scale(sc, sc);
+  ctx.shadowBlur = 16 + Math.sin(t * 3) * 8; ctx.shadowColor = '#ff4400';
+  ctx.fillStyle = def.col; ctx.fillRect(-ew / 2 + 4, -eh / 2 + 4, ew - 8, eh - 8);
+  ctx.fillStyle = '#ff6600'; ctx.fillRect(-ew / 2 + 10, -eh / 2 + 15, ew - 20, eh - 24);
+  ctx.fillStyle = def.colOjo; ctx.fillRect(-8, -4, 8, 8);
+  ctx.shadowBlur = 0;
+}
+
+function dibujaSombra(e, ew, eh, def) {
+  barraHP(e, ew, eh);
+  ctx.fillStyle = '#0a0a0a'; ctx.fillRect(-ew / 2 + 4, -eh / 2 + 4, ew - 8, eh - 8);
+  ctx.shadowBlur = 8; ctx.shadowColor = '#8800cc';
+  ctx.fillStyle = def.colOjo; ctx.fillRect(-8, -4, 7, 7); ctx.fillRect(3, -4, 7, 7);
+  ctx.shadowBlur = 0;
+}
+
+function dibujaInvocador(e, ew, eh, def, t) {
+  barraHP(e, ew, eh);
+  ctx.shadowBlur = 12 + Math.sin(t) * 5; ctx.shadowColor = '#ffcc00';
+  ctx.fillStyle = def.col; ctx.fillRect(-ew / 2 + 4, -eh / 2 + 4, ew - 8, eh - 8);
+  ctx.fillStyle = 'rgba(255,200,0,.25)'; ctx.fillRect(-ew / 2 + 4, -eh / 2 + 4, ew - 8, eh - 8);
+  ctx.fillStyle = def.colOjo; ctx.fillRect(-8, -4, 8, 8);
+  ctx.shadowBlur = 0;
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + t;
+    ctx.fillStyle = '#ffcc44';
+    ctx.beginPath(); ctx.arc(Math.cos(a) * 24, Math.sin(a) * 14, 5, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function dibujaMago(e, ew, eh, def, t) {
+  barraHP(e, ew, eh);
+  ctx.shadowBlur = 14 + Math.sin(t * 2) * 6; ctx.shadowColor = '#ff88ff';
+  ctx.fillStyle = def.col; ctx.fillRect(-ew / 2 + 4, -eh / 2 + 4, ew - 8, eh - 8);
+  ctx.fillStyle = 'rgba(255,100,255,.2)'; ctx.fillRect(-ew / 2 + 4, -eh / 2 + 4, ew - 8, eh - 8);
+  ctx.fillStyle = '#111'; ctx.fillRect(-ew / 2 + 7, -eh / 2 - 3, ew - 14, 18);
+  ctx.fillStyle = def.colOjo; ctx.fillRect(-8, -4, 8, 8); ctx.fillRect(3, -4, 8, 8);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#4a3a00'; ctx.fillRect(ew / 2 - 2, -eh / 2 - 4, 5, eh + 8);
+  ctx.shadowBlur = 8; ctx.shadowColor = '#ff88ff';
+  ctx.fillStyle = '#ff88ff'; ctx.beginPath(); ctx.arc(ew / 2, -eh / 2 - 10, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+function dibujaEscudo(e, ew, eh, def) {
+  barraHP(e, ew, eh);
+  ctx.fillStyle = def.col; ctx.fillRect(-ew / 2 + 4, -eh / 2 + 6, ew - 8, eh - 10);
+  ctx.fillStyle = '#111'; ctx.fillRect(-ew / 2 + 7, -eh / 2 - 3, ew - 14, 18);
+  ctx.fillStyle = def.colOjo; ctx.fillRect(-8, -4, 8, 8);
+  if (e.escudoActivo) { ctx.shadowBlur = 6; ctx.shadowColor = '#4444ff'; }
+  ctx.fillStyle = e.escudoActivo ? '#2244aa' : '#553322';
+  ctx.fillRect(-ew / 2 - 8, -eh / 2 + 4, 14, eh - 12);
+  if (e.escudoActivo) { ctx.fillStyle = '#4488ff'; ctx.fillRect(-ew / 2 - 6, -eh / 2 + 8, 10, 6); }
+  ctx.shadowBlur = 0;
+}
+
+function dibujaBestia(e, ew, eh, def, t) {
+  barraHP(e, ew, eh);
+  ctx.fillStyle = def.col; ctx.fillRect(-ew / 2 + 2, -eh / 2 + 2, ew - 4, eh - 4);
+  ctx.fillStyle = def.colOjo; ctx.fillRect(-10, -eh / 2 + 4, 10, 10); ctx.fillRect(2, -eh / 2 + 4, 10, 10);
+  ctx.fillStyle = '#4a3a00';
+  ctx.fillRect(-ew / 2 + 2, -eh / 2 + eh - 14, 10, 18);
+  ctx.fillRect(ew / 2 - 12, -eh / 2 + eh - 14, 10, 18);
+  ctx.fillStyle = '#ddd'; ctx.fillRect(-8, -eh / 2 + 14, 5, 12); ctx.fillRect(4, -eh / 2 + 14, 5, 12);
+}
+
+function dibujaRevividor(e, ew, eh, def, t) {
+  barraHP(e, ew, eh);
+  ctx.shadowBlur = 10 + Math.sin(t * 2) * 4; ctx.shadowColor = '#88ff00';
+  ctx.fillStyle = def.col; ctx.fillRect(-ew / 2 + 4, -eh / 2 + 4, ew - 8, eh - 8);
+  ctx.fillStyle = 'rgba(100,255,0,.2)'; ctx.fillRect(-ew / 2 + 4, -eh / 2 + 4, ew - 8, eh - 8);
+  ctx.fillStyle = '#111'; ctx.fillRect(-ew / 2 + 7, -eh / 2 - 3, ew - 14, 18);
+  ctx.fillStyle = def.colOjo; ctx.fillRect(-8, -4, 8, 8);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = `rgba(100,255,0,${0.2 + Math.sin(t) * 0.1})`;
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, ew / 2 + 6, 0, Math.PI * 2); ctx.stroke();
+}
+
+function dibujaGrunbeld(e, ew, eh, t) {
+  const faseF = e.hp / e.maxHp;
+  barraHP(e, ew, eh);
+  ctx.shadowBlur = faseF < 0.3 ? 22 : 8;
+  ctx.shadowColor = faseF < 0.3 ? '#ff4400' : '#224400';
+  if (faseF < 0.3) {
+    // Forma dragón
+    ctx.fillStyle = '#1a3a00'; ctx.fillRect(-ew / 2, -eh / 2, ew, eh);
+    ctx.fillStyle = '#2a5a00'; ctx.fillRect(-ew / 2 + 6, -eh / 2 + 6, ew - 12, eh - 16);
+    ctx.fillStyle = '#0a2200';
+    ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(-70, -62); ctx.lineTo(-55, 10); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(70, -62); ctx.lineTo(55, 10); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 16; ctx.shadowColor = '#ff4400';
+    ctx.fillStyle = '#ff4400'; ctx.fillRect(-20, -22, 14, 14); ctx.fillRect(8, -22, 14, 14);
+  } else {
+    ctx.fillStyle = '#1a2e00'; ctx.fillRect(-ew / 2 + 4, -eh / 2 + 4, ew - 8, eh - 8);
+    ctx.fillStyle = '#2a4a00'; ctx.fillRect(-ew / 2 + 8, -eh / 2 + 8, ew - 16, 24);
+    ctx.fillStyle = '#3a5a10'; ctx.fillRect(-ew / 2 + 6, -eh / 2, ew - 12, 20);
+    ctx.fillStyle = '#000'; ctx.fillRect(-ew / 2 + 10, -eh / 2 + 8, ew - 20, 8);
+    ctx.shadowBlur = 10; ctx.shadowColor = '#ff4400';
+    ctx.fillStyle = '#ff4400'; ctx.fillRect(-14, -eh / 2 + 10, 8, 6); ctx.fillRect(6, -eh / 2 + 10, 8, 6);
+    ctx.shadowBlur = 6; ctx.shadowColor = '#226600';
+    ctx.fillStyle = '#224400'; ctx.fillRect(ew / 2 - 4, -eh / 2, 12, eh + 20);
+    ctx.fillStyle = '#336600'; ctx.fillRect(ew / 2 - 2, -eh / 2 + 4, 8, eh);
+  }
+  ctx.shadowBlur = 0;
+}
+
+function dibujaFemto(e, ew, eh, t) {
+  const faseF = e.hp / e.maxHp;
+  barraHP(e, ew, eh);
+  ctx.shadowBlur = 22 + Math.sin(t) * 10;
+  ctx.shadowColor = faseF > 0.5 ? '#6600cc' : '#cc0066';
+  ctx.fillStyle = faseF > 0.5 ? '#28004a' : '#4a0028';
+  // Alas
+  ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(-56, -46); ctx.lineTo(-44, 4); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(56, -46); ctx.lineTo(44, 4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = faseF > 0.5 ? '#1a0030' : '#30001a';
+  ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(-70, -24); ctx.lineTo(-50, 18); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(10, -10); ctx.lineTo(70, -24); ctx.lineTo(50, 18); ctx.closePath(); ctx.fill();
+  // Cuerpo
+  ctx.fillStyle = faseF > 0.5 ? '#1e0038' : '#38001e'; ctx.fillRect(-22, -30, 44, 54);
+  ctx.fillStyle = faseF > 0.5 ? '#38006a' : '#6a0038'; ctx.fillRect(-14, -22, 28, 38);
+  // Ojos
+  ctx.shadowBlur = 14; ctx.shadowColor = faseF > 0.5 ? '#aa00ff' : '#ff00aa';
+  ctx.fillStyle = faseF > 0.5 ? '#aa00ff' : '#ff00aa';
+  ctx.fillRect(-12, -18, 9, 9); ctx.fillRect(4, -18, 9, 9);
+  // Aura
+  ctx.shadowBlur = 8; ctx.strokeStyle = faseF > 0.5 ? '#cc00ff' : '#ff00cc';
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.stroke();
+  ctx.shadowBlur = 0;
+}
+
+// ─── PANTALLAS ────────────────────────────────────────────────────────────────
+const PANTZ = {
+  menu:   document.getElementById('menu-principal'),
+  muerto: document.getElementById('pantalla-over'),
+  clear:  document.getElementById('pantalla-clear'),
+  vic:    document.getElementById('pantalla-victoria'),
+  pausa:  document.getElementById('pantalla-pausa'),
+  hab:    document.getElementById('pantalla-hab'),
+  tienda: document.getElementById('pantalla-tienda'),
+};
+
+const MSGS_MUERTE = [
+  "La Brigada del Halcón te observa desde el vacío.",
+  "Incluso los héroes caen durante el eclipse.",
+  "Levántate, guerrero. Este no es tu fin.",
+  "La Marca sangra. También tu orgullo.",
+  "El sacrificio no fue suficiente... esta vez.",
+  "El Dios Mano te ha reclamado.",
+];
+
+function mostrarPantalla(s) {
+  estado = s;
+  for (const el of Object.values(PANTZ)) el.style.display = 'none';
+  document.getElementById('btn-volver').style.display = 'none';
+  document.getElementById('caja-frase').style.display = 'none';
+  document.getElementById('npc-dialogo').style.display = 'none';
+
+  if (s === ST.MENU) {
+    PANTZ.menu.style.display = 'flex';
+    estrellas = null;
+  } else if (s === ST.MUERTO) {
+    PANTZ.muerto.style.display = 'flex';
+    document.getElementById('msg-muerte').textContent = `"${MSGS_MUERTE[0 | Math.random() * MSGS_MUERTE.length]}"`;
+  } else if (s === ST.CLEAR) {
+    PANTZ.clear.style.display = 'flex';
+    const seg = Math.ceil(tiempoNiv / 60);
+    document.getElementById('stats-clear').innerHTML =
+      `TIEMPO: ${seg}s &nbsp; BAJAS: ${bajasTotal}<br>NIVEL JUGADOR: ${nivelJ} &nbsp; ORO: ${oro}<br>PUNTOS HAB: ${ptsHab} DISPONIBLES`;
+  } else if (s === ST.VIC) {
+    PANTZ.vic.style.display = 'flex';
+    document.getElementById('stats-vic').innerHTML =
+      `MUERTES: ${muertesTotal} &nbsp; BAJAS: ${bajasTotal}<br>NIVEL JUGADOR: ${nivelJ} &nbsp; ORO TOTAL: ${oro}`;
+  } else if (s === ST.PAUSA) {
+    PANTZ.pausa.style.display = 'flex';
+    document.getElementById('btn-volver').style.display = 'block';
+  } else if (s === ST.JUGA) {
+    document.getElementById('btn-volver').style.display = 'block';
+  } else if (s === ST.HAB) {
+    PANTZ.hab.style.display = 'flex';
+    construyeHabs();
+  } else if (s === ST.TIENDA) {
+    PANTZ.tienda.style.display = 'flex';
+    itemSelTienda = null;
+    renderizaTienda();
+  }
+}
+
+function abrirMenu() { mostrarPantalla(ST.MENU); }
+function terminarNivel() { mostrarPantalla(ST.CLEAR); }
+function victoria() { mostrarPantalla(ST.VIC); }
+
+// ─── BOTONES ──────────────────────────────────────────────────────────────────
+document.getElementById('btn-retry').onclick     = () => { initAudio(); cargarNivel(nivelActual); mostrarPantalla(ST.JUGA); };
+document.getElementById('btn-over-menu').onclick = () => mostrarPantalla(ST.MENU);
+document.getElementById('btn-siguiente').onclick = () => { initAudio(); cargarNivel(nivelActual + 1); mostrarPantalla(ST.JUGA); };
+document.getElementById('btn-clear-menu').onclick = () => mostrarPantalla(ST.MENU);
+document.getElementById('btn-vic-menu').onclick  = () => mostrarPantalla(ST.MENU);
+document.getElementById('btn-reanudar').onclick  = () => mostrarPantalla(ST.JUGA);
+document.getElementById('btn-pausa-hab').onclick = () => { estadoPrev = ST.PAUSA; mostrarPantalla(ST.HAB); };
+document.getElementById('btn-pausa-tienda').onclick = () => { estadoPrev = ST.PAUSA; mostrarPantalla(ST.TIENDA); };
+document.getElementById('btn-pausa-menu').onclick = () => mostrarPantalla(ST.MENU);
+document.getElementById('btn-cerrar-hab').onclick = () => mostrarPantalla(estadoPrev === ST.PAUSA ? ST.PAUSA : ST.JUGA);
+document.getElementById('btn-cerrar-tienda').onclick = () => mostrarPantalla(estadoPrev === ST.PAUSA ? ST.PAUSA : ST.JUGA);
+
+// ─── TECLAS GLOBALES ─────────────────────────────────────────────────────────
+window.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'escape' || k === 'm') {
+    if (estado === ST.JUGA) { estadoPrev = ST.JUGA; mostrarPantalla(ST.PAUSA); }
+    else if (estado === ST.PAUSA) mostrarPantalla(ST.JUGA);
+    else if (estado === ST.HAB || estado === ST.TIENDA) mostrarPantalla(estadoPrev);
+  }
+  if (k === 'h') {
+    if (estado === ST.JUGA) { estadoPrev = ST.JUGA; mostrarPantalla(ST.HAB); }
+    else if (estado === ST.HAB) mostrarPantalla(estadoPrev);
+  }
+  if (k === 't' && estado === ST.PAUSA) { estadoPrev = ST.PAUSA; mostrarPantalla(ST.TIENDA); }
+});
+
+// ─── GUARDADO / CARGA ────────────────────────────────────────────────────────
+function guardar() {
+  try {
+    localStorage.setItem('bs_save', JSON.stringify({
+      nivelJ, xp, ptsHab,
+      habsAprendidas: [...habsAprendidas],
+      oro,
+      armasDesbloqueadas: [...armasDesbloqueadas],
+      compras, consumiblesInv,
+      muertesTotal, bajasTotal,
+    }));
+  } catch(e) { /* falla silenciosa si localStorage no disponible */ }
+}
+
+function cargarGuardado() {
+  try {
+    const d = JSON.parse(localStorage.getItem('bs_save') || 'null');
+    if (!d) return;
+    nivelJ              = d.nivelJ ?? 1;
+    xp                  = d.xp    ?? 0;
+    ptsHab              = d.ptsHab ?? 0;
+    habsAprendidas      = new Set(d.habsAprendidas ?? []);
+    oro                 = d.oro   ?? 0;
+    armasDesbloqueadas  = new Set(d.armasDesbloqueadas ?? ['dragonslayer']);
+    compras             = d.compras ?? {mejora_dano:0};
+    consumiblesInv      = d.consumiblesInv ?? {pocion_hp:0, pocion_alma:0, amuleto:0};
+    muertesTotal        = d.muertesTotal ?? 0;
+    bajasTotal          = d.bajasTotal   ?? 0;
+    notif('✦ PARTIDA CARGADA');
+  } catch(e) { /* ignora si el JSON está corrompido */ }
+}
+
+// ─── MENÚ DE NIVELES ─────────────────────────────────────────────────────────
+function construyeMenu() {
+  const c = document.getElementById('botones-nivel');
+  c.innerHTML = '';
+  const noms = [
+    ['NIVEL I',  'LAS RUINAS DEL ECLIPSE', '¿Qué secretos guardan estas ruinas olvidadas?'],
+    ['NIVEL II', 'EL BOSQUE MALDITO',      'Nadie regresa del bosque sin cambiar.'],
+    ['NIVEL III','EL CASTILLO DE LA MARCA','Construido sobre sacrificio y traición.'],
+    ['BOSS I',   'LA CATEDRAL CAÍDA',      'El Gran Caballero de Hierro aguarda.'],
+    ['BOSS II',  'EL ECLIPSE FINAL',       'El fin de todo. ¿Podrás resistir?'],
+  ];
+  noms.forEach(([tag, nom, mis], i) => {
+    const btn = document.createElement('button');
+    btn.className = 'btn-nv';
+    btn.innerHTML = `${nom}<span class="lv-t">${tag}</span><span class="lv-misterio">${mis}</span>`;
+    btn.onclick = () => { initAudio(); cargarNivel(i); mostrarPantalla(ST.JUGA); };
+    c.appendChild(btn);
+  });
+}
+
+// ─── GAME LOOP ────────────────────────────────────────────────────────────────
+// CORRECCIÓN CRÍTICA: el loop original tenía "limpiarInput" vs "limpiaInput"
+// y no manejaba correctamente el delta time acumulado.
+
+let lastT = 0, accum = 0;
+
+function loop(ts) {
+  const elapsed = Math.min(ts - lastT, 50); // cap a 50ms para evitar espirales
+  lastT = ts;
+
+  if (estado === ST.JUGA) {
+    accum += elapsed;
+    // Fixed timestep de 16.667ms (~60fps)
+    while (accum >= 16.667) {
+      update(1);
+      accum -= 16.667;
+    }
+    if (datosNivel) dibujar();
+  } else if (datosNivel && (estado === ST.MUERTO || estado === ST.CLEAR || estado === ST.VIC || estado === ST.PAUSA)) {
+    // Sigue dibujando el nivel de fondo en pantallas overlay
+    dibujar();
+  }
+
+  // CORRECCIÓN: función de limpieza consistente
+  limpiarInput();
+
+  requestAnimationFrame(loop);
+}
+
+// ─── INICIO ───────────────────────────────────────────────────────────────────
+cargarGuardado();
+construyeMenu();
+mostrarPantalla(ST.MENU);
+requestAnimationFrame(loop);
+
+console.log('%cBERSERK SOULS — Reconstrucción Definitiva', 'color:#c00;font-size:20px;font-weight:bold;');
+console.log('%cCorrecciones: loop estable | limpiarInput unificado | matarE unificado | datosNivel guards | hitConf unificado | cuervos .enems corregido', 'color:#888;font-size:10px');
+</script>
+</body>
+</html>
